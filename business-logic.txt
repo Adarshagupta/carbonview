@@ -1,0 +1,400 @@
+BUSINESS LOGIC IMPLEMENTATION SPECIFICATIONS
+CARBON CREDIT MARKETPLACE - REGISTRY-BASED APPROACH
+
+========================================
+PHASE 4: BUSINESS LOGIC IMPLEMENTATION
+========================================
+
+CORE BUSINESS LOGIC MODULES:
+
+1. REGISTRY INTEGRATION LOGIC
+========================================
+
+Registry Validation Service:
+- Validate registry document formats and authenticity
+- Cross-reference with known registry databases
+- Verify project IDs against registry APIs
+- Check credit serial numbers for double-issuance
+- Validate VVB (Validation & Verification Body) credentials
+
+Registry API Integration:
+- Verra Registry API integration for VCS projects
+- Gold Standard Registry API for GS projects
+- Government registry system interfaces
+- Real-time credit status synchronization
+- Registry retirement notification handling
+
+Document Authenticity Verification:
+- Digital signature validation for registry documents
+- Document tampering detection algorithms
+- OCR and data extraction from certificates
+- Cross-reference extracted data with registry databases
+- Fraud detection scoring system
+
+2. USER VERIFICATION BUSINESS LOGIC
+========================================
+
+KYC (Know Your Customer) Workflow:
+```
+Step 1: Identity Document Submission
+- Document type validation (passport, driver's license, national ID)
+- Image quality and readability checks
+- Document expiry date validation
+- Issuing authority verification
+
+Step 2: Automated Verification
+- Third-party KYC provider integration (Jumio, Onfido)
+- Biometric liveness detection
+- Document authenticity checks
+- Government database cross-referencing
+
+Step 3: Manual Review (if required)
+- Verification officer assignment
+- Document analysis and validation
+- Risk assessment scoring
+- Final approval/rejection decision
+
+Step 4: Verification Level Assignment
+- BASIC: Email + phone + basic ID check
+- ENHANCED: Government ID + proof of address + biometrics
+- PREMIUM: Enhanced due diligence + financial background checks
+```
+
+KYB (Know Your Business) Workflow:
+```
+Step 1: Business Registration Validation
+- Business registration number verification
+- Corporate structure validation
+- Authorized representative verification
+- Business address confirmation
+
+Step 2: Financial and Legal Checks
+- Tax identification number validation
+- Business license verification
+- Financial statements analysis
+- Regulatory compliance checks
+
+Step 3: Enhanced Due Diligence
+- Ultimate beneficial ownership (UBO) identification
+- Sanctions and watchlist screening
+- PEP (Politically Exposed Person) checks
+- Anti-money laundering (AML) compliance
+```
+
+3. TOKENIZATION BUSINESS LOGIC
+========================================
+
+Pre-Tokenization Validation:
+- Registry project validation completion check
+- Credit serial number uniqueness verification
+- Available credits calculation (issued - already tokenized)
+- Developer ownership verification
+- Regulatory compliance confirmation
+
+Smart Contract Interaction:
+```
+ERC-20 Token Standard Implementation:
+- Token name: "Carbon Credit Token (CCT)"
+- Token symbol: "CCT"
+- Decimals: 0 (whole credits only)
+- Total supply: Dynamic (based on registry issuance)
+
+Metadata Structure:
+{
+  "registry_type": "VERRA",
+  "registry_project_id": "VCS-001-2023",
+  "vintage_year": 2023,
+  "project_type": "SOLAR",
+  "location": "Maharashtra, India",
+  "methodology": "VM0001",
+  "serial_numbers": ["1001-1002-1003", "1001-1002-1004"],
+  "issuance_date": "2023-12-01",
+  "vvb_report_hash": "QmX1Y2Z3...",
+  "registry_certificate_hash": "QmA1B2C3..."
+}
+```
+
+Token-Registry Mapping:
+- 1:1 ratio between tokens and registry credits
+- Immutable linking to registry serial numbers
+- Metadata stored on IPFS with hash on-chain
+- Registry reference embedded in token data
+
+4. MARKETPLACE BUSINESS LOGIC
+========================================
+
+Listing Management:
+- Credit ownership verification before listing
+- Price validation and market analysis
+- Quantity availability checks
+- Listing expiry management
+- Automatic delisting of sold credits
+
+Purchase Transaction Logic:
+```
+Step 1: Pre-Purchase Validation
+- Credit availability verification
+- Buyer wallet validation
+- Price confirmation
+- Gas fee estimation
+
+Step 2: Smart Contract Execution
+- Escrow mechanism for secure transfer
+- Atomic swap execution (payment + credit transfer)
+- Transaction fee calculation
+- Blockchain transaction submission
+
+Step 3: Post-Purchase Processing
+- Ownership transfer confirmation
+- Database update with new ownership
+- Transaction receipt generation
+- Notification to buyer and seller
+```
+
+Price Discovery Mechanism:
+- Market-based pricing (supply/demand)
+- Registry type premium calculation
+- Vintage year price adjustments
+- Project type valuation factors
+- Geographic location considerations
+
+5. EMISSIONS REPORTING LOGIC
+========================================
+
+Emissions Calculation Validation:
+```
+Scope 1 (Direct Emissions):
+- Fuel combustion calculations
+- Process emissions validation
+- Fugitive emissions assessment
+- Methodology compliance verification
+
+Scope 2 (Electricity Emissions):
+- Grid emission factor application
+- Renewable energy certificate accounting
+- Location vs market-based calculations
+- Transmission loss adjustments
+
+Scope 3 (Supply Chain Emissions):
+- Category-specific calculation methods
+- Supplier data validation
+- Estimation methodology approval
+- Materiality threshold application
+```
+
+Activity Data Validation:
+- Data consistency checks across reporting periods
+- Unit conversion and standardization
+- Outlier detection and flagging
+- Supporting document correlation
+- Third-party data source verification
+
+6. RETIREMENT BUSINESS LOGIC
+========================================
+
+Retirement Eligibility Verification:
+```
+Credit Ownership Verification:
+- Current ownership confirmation
+- Transfer history validation
+- Lien or encumbrance checks
+- Retirement authorization confirmation
+
+Emissions-Credit Matching Logic:
+- Total emissions vs credits to retire ratio
+- Additionality requirement verification
+- Double-counting prevention checks
+- Retirement reason validation
+- Offset claim substantiation
+```
+
+Auditor Assignment Algorithm:
+- Auditor availability and workload balancing
+- Industry expertise matching
+- Geographic preference consideration
+- Conflict of interest screening
+- Performance history evaluation
+
+7. AUDIT WORKFLOW LOGIC
+========================================
+
+Emissions Verification Process:
+```
+Step 1: Document Review
+- Emissions report completeness check
+- Supporting document validation
+- Calculation methodology review
+- Data quality assessment
+
+Step 2: Technical Analysis
+- Emission factor validation
+- Activity data verification
+- Calculation accuracy checks
+- Uncertainty analysis
+
+Step 3: Compliance Assessment
+- Reporting standard compliance
+- Regulatory requirement verification
+- Best practice adherence check
+- Materiality threshold application
+
+Step 4: Decision Making
+- Risk assessment scoring
+- Confidence level determination
+- Approval/rejection decision
+- Correction request formulation
+```
+
+Retirement Approval Logic:
+- Credits-emissions proportionality check
+- Retirement justification assessment
+- Additionality claim verification
+- Double-counting prevention validation
+- Regulatory compliance confirmation
+
+8. CERTIFICATE GENERATION LOGIC
+========================================
+
+Retirement Certificate Creation:
+```
+Certificate Content:
+- Unique certificate number generation
+- Credit details (quantity, project, vintage)
+- Company emissions information
+- Retirement date and blockchain reference
+- Auditor verification confirmation
+- Registry cross-reference data
+
+Digital Signature Application:
+- Platform digital signature
+- Auditor verification signature
+- Blockchain transaction hash inclusion
+- IPFS storage hash reference
+- QR code for verification
+```
+
+Certificate Verification System:
+- QR code scanning for authenticity
+- Blockchain transaction verification
+- Registry cross-reference validation
+- Certificate tampering detection
+- Public verification portal access
+
+9. FRAUD DETECTION ALGORITHMS
+========================================
+
+Document Fraud Detection:
+- Image manipulation detection
+- Template matching algorithms
+- Metadata analysis for tampering
+- Duplicate document identification
+- Cross-reference validation
+
+Behavioral Fraud Detection:
+- Unusual transaction patterns
+- Velocity limit violations
+- IP address and device fingerprinting
+- Time-based anomaly detection
+- Network analysis for suspicious connections
+
+Registry Fraud Prevention:
+- Double-issuance detection
+- Credit serial number validation
+- Registry API cross-verification
+- VVB credential validation
+- Project existence confirmation
+
+10. COMPLIANCE AND REGULATORY LOGIC
+========================================
+
+AML (Anti-Money Laundering) Compliance:
+- Transaction monitoring and reporting
+- Suspicious activity detection
+- Customer due diligence procedures
+- Record keeping requirements
+- Regulatory reporting automation
+
+GDPR Data Protection:
+- Data minimization principles
+- Consent management systems
+- Right to erasure implementation
+- Data portability features
+- Privacy by design architecture
+
+Regional Regulatory Compliance:
+- Jurisdiction-specific requirements
+- Carbon market regulations
+- Financial services compliance
+- Environmental reporting standards
+- Tax implications handling
+
+========================================
+IMPLEMENTATION PRIORITIES
+========================================
+
+PHASE 4A - CORE LOGIC (Week 1-2):
+1. Registry integration and validation
+2. User verification workflows
+3. Basic tokenization logic
+4. Marketplace transaction processing
+
+PHASE 4B - ADVANCED FEATURES (Week 3-4):
+1. Emissions reporting and validation
+2. Retirement workflow implementation
+3. Audit assignment and decision logic
+4. Certificate generation system
+
+PHASE 4C - SECURITY & COMPLIANCE (Week 5-6):
+1. Fraud detection algorithms
+2. AML/KYC compliance implementation
+3. GDPR data protection features
+4. Regulatory reporting systems
+
+PHASE 4D - OPTIMIZATION (Week 7-8):
+1. Performance optimization
+2. Scalability improvements
+3. Error handling enhancement
+4. Monitoring and alerting systems
+
+========================================
+TESTING STRATEGY FOR BUSINESS LOGIC
+========================================
+
+Unit Testing:
+- Individual function validation
+- Edge case handling
+- Error condition testing
+- Performance benchmarking
+
+Integration Testing:
+- Service interaction validation
+- Database transaction testing
+- External API integration testing
+- Blockchain interaction testing
+
+End-to-End Testing:
+- Complete workflow validation
+- User journey testing
+- Cross-portal functionality
+- Stress testing scenarios
+
+Security Testing:
+- Fraud detection validation
+- Security vulnerability testing
+- Penetration testing
+- Compliance verification testing
+
+========================================
+NEXT STEPS
+========================================
+
+1. ✅ Business logic specifications completed
+2. Implement core registry integration logic
+3. Develop user verification workflows
+4. Build tokenization smart contracts
+5. Create marketplace transaction logic
+6. Implement emissions reporting validation
+7. Develop retirement and audit workflows
+8. Build fraud detection algorithms
+9. Add compliance and regulatory features
+10. Comprehensive testing and optimization

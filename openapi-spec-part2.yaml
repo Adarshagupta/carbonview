@@ -1,0 +1,708 @@
+# CARBON CREDIT MARKETPLACE API - PART 2
+# Additional endpoints for emissions reporting, retirement, auditing, and administration
+
+# Emissions Reporting Endpoints
+/emissions/submit-report:
+  post:
+    tags:
+      - Emissions Reporting
+    summary: Submit company emissions report
+    description: Submit detailed emissions report with Scope 1/2/3 breakdown
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required:
+              - reporting_period_start
+              - reporting_period_end
+              - total_emissions
+              - calculation_methodology
+            properties:
+              reporting_period_start:
+                type: string
+                format: date
+                example: "2023-01-01"
+              reporting_period_end:
+                type: string
+                format: date
+                example: "2023-12-31"
+              scope1_emissions:
+                type: number
+                example: 1250.5
+                description: Direct emissions (tCO2e)
+              scope2_emissions:
+                type: number
+                example: 850.2
+                description: Electricity consumption emissions (tCO2e)
+              scope3_emissions:
+                type: number
+                example: 2100.8
+                description: Supply chain emissions (tCO2e)
+              total_emissions:
+                type: number
+                example: 4201.5
+                description: Total emissions (tCO2e)
+              calculation_methodology:
+                type: string
+                example: "GHG Protocol Corporate Standard"
+              activity_data:
+                type: object
+                properties:
+                  electricity_consumption_kwh:
+                    type: number
+                  fuel_consumption_liters:
+                    type: number
+                  business_travel_km:
+                    type: number
+                  employee_commuting_km:
+                    type: number
+              supporting_documents:
+                type: array
+                items:
+                  type: string
+                  format: binary
+    responses:
+      '201':
+        description: Emissions report submitted successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                emissions_report_id:
+                  type: string
+                  format: uuid
+                verification_status:
+                  type: string
+                  example: "UNVERIFIED"
+                estimated_verification_time:
+                  type: string
+                  example: "5-7 business days"
+
+/emissions/my-reports:
+  get:
+    tags:
+      - Emissions Reporting
+    summary: Get my emissions reports
+    description: Get all emissions reports submitted by the authenticated company
+    parameters:
+      - name: year
+        in: query
+        schema:
+          type: integer
+          example: 2023
+      - name: verification_status
+        in: query
+        schema:
+          type: string
+          enum: [UNVERIFIED, VERIFIED, REJECTED]
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+    responses:
+      '200':
+        description: Emissions reports retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                reports:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/EmissionsReport'
+                pagination:
+                  $ref: '#/components/schemas/Pagination'
+
+# Retirement Request Endpoints
+/retirement/request:
+  post:
+    tags:
+      - Credit Retirement
+    summary: Submit retirement request
+    description: Request retirement of carbon credits with emissions justification
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - tokenized_credit_id
+              - emissions_report_id
+              - credits_to_retire
+              - retirement_reason
+            properties:
+              tokenized_credit_id:
+                type: string
+                format: uuid
+              emissions_report_id:
+                type: string
+                format: uuid
+              credits_to_retire:
+                type: number
+                example: 500
+              retirement_reason:
+                type: string
+                example: "Offsetting 2023 corporate emissions"
+              retirement_justification:
+                type: string
+                example: "Company emitted 4,201.5 tCO2e in 2023, retiring 500 credits as part of net-zero commitment"
+              offset_activities:
+                type: object
+                properties:
+                  activity_description:
+                    type: string
+                  offset_percentage:
+                    type: number
+                  additional_measures:
+                    type: string
+    responses:
+      '201':
+        description: Retirement request submitted
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                retirement_request_id:
+                  type: string
+                  format: uuid
+                status:
+                  type: string
+                  example: "SUBMITTED"
+                assigned_auditor:
+                  type: string
+                estimated_review_time:
+                  type: string
+                  example: "7-10 business days"
+
+/retirement/my-requests:
+  get:
+    tags:
+      - Credit Retirement
+    summary: Get my retirement requests
+    description: Get all retirement requests submitted by the authenticated company
+    parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [SUBMITTED, IN_REVIEW, APPROVED, REJECTED]
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+    responses:
+      '200':
+        description: Retirement requests retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                requests:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/RetirementRequest'
+                pagination:
+                  $ref: '#/components/schemas/Pagination'
+
+# Auditor Endpoints
+/audits/pending-assignments:
+  get:
+    tags:
+      - Auditor Workflow
+    summary: Get pending audit assignments
+    description: Get list of pending audits assigned to the authenticated auditor
+    parameters:
+      - name: audit_type
+        in: query
+        schema:
+          type: string
+          enum: [EMISSIONS_VERIFICATION, RETIREMENT_APPROVAL]
+      - name: priority
+        in: query
+        schema:
+          type: string
+          enum: [HIGH, MEDIUM, LOW]
+    responses:
+      '200':
+        description: Pending audits retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                audits:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/AuditAssignment'
+
+/audits/{auditId}:
+  get:
+    tags:
+      - Auditor Workflow
+    summary: Get audit details
+    description: Get detailed information about a specific audit
+    parameters:
+      - name: auditId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: Audit details retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditDetails'
+
+/audits/{auditId}/decision:
+  put:
+    tags:
+      - Auditor Workflow
+    summary: Submit audit decision
+    description: Submit approval or rejection decision for audit
+    parameters:
+      - name: auditId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - decision
+              - audit_notes
+            properties:
+              decision:
+                type: string
+                enum: [APPROVE, REJECT, REQUEST_CORRECTIONS]
+              audit_notes:
+                type: string
+                example: "Emissions calculations verified. Supporting documents are complete and accurate."
+              emissions_verified:
+                type: boolean
+                example: true
+              credits_match_emissions:
+                type: boolean
+                example: true
+              corrections_requested:
+                type: object
+                properties:
+                  missing_documents:
+                    type: array
+                    items:
+                      type: string
+                  calculation_errors:
+                    type: array
+                    items:
+                      type: string
+                  additional_requirements:
+                    type: array
+                    items:
+                      type: string
+    responses:
+      '200':
+        description: Audit decision submitted successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                audit_status:
+                  type: string
+                next_steps:
+                  type: string
+                certificate_generated:
+                  type: boolean
+
+# Certificate Management Endpoints
+/certificates/my-certificates:
+  get:
+    tags:
+      - Certificates
+    summary: Get my retirement certificates
+    description: Get all retirement certificates for the authenticated user
+    parameters:
+      - name: year
+        in: query
+        schema:
+          type: integer
+      - name: project_type
+        in: query
+        schema:
+          type: string
+          enum: [SOLAR, WIND, FOREST, MANGROVE, BIOMASS]
+    responses:
+      '200':
+        description: Certificates retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                certificates:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/RetirementCertificate'
+
+/certificates/{certificateId}/download:
+  get:
+    tags:
+      - Certificates
+    summary: Download retirement certificate
+    description: Download PDF version of retirement certificate
+    parameters:
+      - name: certificateId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: Certificate PDF downloaded
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+
+# Verification Officer Endpoints
+/verification-officer/pending-verifications:
+  get:
+    tags:
+      - Verification Officer
+    summary: Get pending verifications
+    description: Get list of pending user verifications for review
+    parameters:
+      - name: verification_type
+        in: query
+        schema:
+          type: string
+          enum: [IDENTITY, BUSINESS, CREDENTIALS]
+      - name: priority
+        in: query
+        schema:
+          type: string
+          enum: [HIGH, MEDIUM, LOW]
+    responses:
+      '200':
+        description: Pending verifications retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                verifications:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/VerificationAssignment'
+
+/verification-officer/verification/{verificationId}/decision:
+  put:
+    tags:
+      - Verification Officer
+    summary: Submit verification decision
+    description: Approve or reject user verification request
+    parameters:
+      - name: verificationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - decision
+              - verification_notes
+            properties:
+              decision:
+                type: string
+                enum: [APPROVE, REJECT, REQUEST_ADDITIONAL_DOCS]
+              verification_notes:
+                type: string
+              verification_level_granted:
+                type: string
+                enum: [BASIC, ENHANCED, PREMIUM]
+              additional_documents_required:
+                type: array
+                items:
+                  type: string
+    responses:
+      '200':
+        description: Verification decision submitted
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                verification_status:
+                  type: string
+                user_notified:
+                  type: boolean
+
+# Admin Management Endpoints
+/admin/system-stats:
+  get:
+    tags:
+      - Administration
+    summary: Get system statistics
+    description: Get comprehensive system statistics and metrics
+    responses:
+      '200':
+        description: System statistics retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                stats:
+                  type: object
+                  properties:
+                    total_users:
+                      type: integer
+                    verified_users:
+                      type: integer
+                    total_projects:
+                      type: integer
+                    tokenized_credits:
+                      type: number
+                    marketplace_transactions:
+                      type: integer
+                    retired_credits:
+                      type: number
+                    pending_verifications:
+                      type: integer
+                    pending_audits:
+                      type: integer
+
+/admin/users/{userId}/verify:
+  put:
+    tags:
+      - Administration
+    summary: Manually verify user
+    description: Manually override user verification status (admin only)
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - verification_status
+              - admin_notes
+            properties:
+              verification_status:
+                type: string
+                enum: [VERIFIED, REJECTED, SUSPENDED]
+              verification_level:
+                type: string
+                enum: [BASIC, ENHANCED, PREMIUM]
+              admin_notes:
+                type: string
+              override_reason:
+                type: string
+    responses:
+      '200':
+        description: User verification status updated
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                user_status:
+                  type: string
+                user_notified:
+                  type: boolean
+
+# Additional Schema Definitions
+components:
+  schemas:
+    EmissionsReport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        reporting_period_start:
+          type: string
+          format: date
+        reporting_period_end:
+          type: string
+          format: date
+        scope1_emissions:
+          type: number
+        scope2_emissions:
+          type: number
+        scope3_emissions:
+          type: number
+        total_emissions:
+          type: number
+        calculation_methodology:
+          type: string
+        verification_status:
+          type: string
+          enum: [UNVERIFIED, VERIFIED, REJECTED]
+        submission_date:
+          type: string
+          format: date-time
+
+    RetirementRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        credits_to_retire:
+          type: number
+        retirement_reason:
+          type: string
+        status:
+          type: string
+          enum: [SUBMITTED, IN_REVIEW, APPROVED, REJECTED]
+        assigned_auditor:
+          type: string
+        request_date:
+          type: string
+          format: date-time
+        completion_date:
+          type: string
+          format: date-time
+
+    AuditAssignment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit_type:
+          type: string
+          enum: [EMISSIONS_VERIFICATION, RETIREMENT_APPROVAL]
+        company_name:
+          type: string
+        priority:
+          type: string
+          enum: [HIGH, MEDIUM, LOW]
+        assignment_date:
+          type: string
+          format: date-time
+        due_date:
+          type: string
+          format: date-time
+
+    AuditDetails:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit_type:
+          type: string
+        company_details:
+          type: object
+        emissions_report:
+          $ref: '#/components/schemas/EmissionsReport'
+        retirement_request:
+          $ref: '#/components/schemas/RetirementRequest'
+        supporting_documents:
+          type: array
+          items:
+            type: object
+            properties:
+              document_name:
+                type: string
+              document_url:
+                type: string
+              document_type:
+                type: string
+
+    RetirementCertificate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        certificate_number:
+          type: string
+        credits_retired:
+          type: number
+        project_name:
+          type: string
+        registry_type:
+          type: string
+        blockchain_burn_tx_hash:
+          type: string
+        issue_date:
+          type: string
+          format: date-time
+        certificate_url:
+          type: string
+
+    VerificationAssignment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_email:
+          type: string
+        verification_type:
+          type: string
+          enum: [IDENTITY, BUSINESS, CREDENTIALS]
+        submission_date:
+          type: string
+          format: date-time
+        priority:
+          type: string
+          enum: [HIGH, MEDIUM, LOW]
+        documents_submitted:
+          type: integer

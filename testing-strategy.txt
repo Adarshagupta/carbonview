@@ -1,0 +1,1044 @@
+COMPREHENSIVE TESTING STRATEGY
+CARBON CREDIT MARKETPLACE - REGISTRY-BASED BLOCKCHAIN APPLICATION
+
+========================================
+PHASE 5: COMPREHENSIVE TESTING IMPLEMENTATION
+========================================
+
+TESTING FRAMEWORK ARCHITECTURE:
+
+Primary Testing Stack:
+- Jest: JavaScript/TypeScript unit and integration testing
+- Supertest: HTTP API endpoint testing
+- Hardhat: Smart contract testing and deployment
+- Cypress: End-to-end user interface testing
+- Artillery: Load testing and performance benchmarking
+- Docker: Containerized testing environments
+
+Supporting Tools:
+- Chai: Assertion library for behavior-driven testing
+- Sinon: Mocking and stubbing for isolated testing
+- Nock: HTTP request mocking for external API testing
+- Ganache: Local blockchain for smart contract testing
+- TestContainers: Database and service containerization
+
+========================================
+1. UNIT TESTING SPECIFICATIONS
+========================================
+
+REGISTRY INTEGRATION UNIT TESTS:
+
+Registry Validation Service Tests:
+```javascript
+describe('RegistryValidationService', () => {
+  describe('validateRegistryDocument', () => {
+    it('should validate genuine Verra VCS certificate', async () => {
+      const document = mockVerraDocument();
+      const result = await registryService.validateDocument(document);
+      expect(result.isValid).toBe(true);
+      expect(result.registry_type).toBe('VERRA');
+      expect(result.confidence_score).toBeGreaterThan(0.9);
+    });
+
+    it('should reject tampered registry documents', async () => {
+      const tamperedDocument = mockTamperedDocument();
+      const result = await registryService.validateDocument(tamperedDocument);
+      expect(result.isValid).toBe(false);
+      expect(result.fraud_flags).toContain('DOCUMENT_TAMPERED');
+    });
+
+    it('should handle invalid registry project IDs', async () => {
+      const invalidDocument = mockDocumentWithInvalidProjectId();
+      const result = await registryService.validateDocument(invalidDocument);
+      expect(result.isValid).toBe(false);
+      expect(result.error_code).toBe('INVALID_PROJECT_ID');
+    });
+  });
+
+  describe('checkDoubleIssuance', () => {
+    it('should detect duplicate credit serial numbers', async () => {
+      const serialNumbers = ['VCS-001-2023-001', 'VCS-001-2023-002'];
+      await registryService.tokenizeCredits(serialNumbers);
+      
+      const duplicateCheck = await registryService.checkDoubleIssuance(serialNumbers);
+      expect(duplicateCheck.hasDuplicates).toBe(true);
+      expect(duplicateCheck.duplicateSerials).toEqual(serialNumbers);
+    });
+  });
+});
+```
+
+USER VERIFICATION UNIT TESTS:
+```javascript
+describe('UserVerificationService', () => {
+  describe('KYC Verification', () => {
+    it('should process valid identity documents', async () => {
+      const identityDoc = mockPassportDocument();
+      const result = await verificationService.processIdentityDocument(identityDoc);
+      expect(result.verification_status).toBe('VERIFIED');
+      expect(result.verification_level).toBe('ENHANCED');
+    });
+
+    it('should detect fraudulent identity documents', async () => {
+      const fraudDoc = mockFraudulentDocument();
+      const result = await verificationService.processIdentityDocument(fraudDoc);
+      expect(result.verification_status).toBe('REJECTED');
+      expect(result.fraud_score).toBeGreaterThan(0.8);
+    });
+
+    it('should handle expired documents correctly', async () => {
+      const expiredDoc = mockExpiredDocument();
+      const result = await verificationService.processIdentityDocument(expiredDoc);
+      expect(result.verification_status).toBe('REJECTED');
+      expect(result.rejection_reason).toBe('DOCUMENT_EXPIRED');
+    });
+  });
+
+  describe('KYB Verification', () => {
+    it('should validate business registration numbers', async () => {
+      const businessData = mockBusinessRegistration();
+      const result = await verificationService.validateBusinessRegistration(businessData);
+      expect(result.isValid).toBe(true);
+      expect(result.business_type).toBe('CORPORATION');
+    });
+  });
+});
+```
+
+TOKENIZATION UNIT TESTS:
+```javascript
+describe('TokenizationService', () => {
+  describe('Smart Contract Interaction', () => {
+    it('should mint tokens with correct metadata', async () => {
+      const projectData = mockRegistryProject();
+      const mintResult = await tokenizationService.mintTokens(projectData);
+      
+      expect(mintResult.transaction_hash).toBeDefined();
+      expect(mintResult.tokens_minted).toBe(projectData.credits_to_tokenize);
+      
+      const tokenMetadata = await tokenizationService.getTokenMetadata(mintResult.token_id);
+      expect(tokenMetadata.registry_project_id).toBe(projectData.registry_project_id);
+      expect(tokenMetadata.vintage_year).toBe(projectData.vintage_year);
+    });
+
+    it('should prevent tokenization of invalid projects', async () => {
+      const invalidProject = mockInvalidProject();
+      await expect(tokenizationService.mintTokens(invalidProject))
+        .rejects.toThrow('PROJECT_NOT_VALIDATED');
+    });
+  });
+});
+```
+
+EMISSIONS CALCULATION UNIT TESTS:
+```javascript
+describe('EmissionsCalculationService', () => {
+  describe('Scope 1 Emissions', () => {
+    it('should calculate fuel combustion emissions correctly', () => {
+      const activityData = {
+        fuel_type: 'DIESEL',
+        fuel_consumed_liters: 1000,
+        emission_factor: 2.68 // kg CO2/liter
+      };
+      
+      const result = emissionsService.calculateScope1Emissions(activityData);
+      expect(result.total_emissions).toBe(2.68); // tCO2e
+      expect(result.calculation_method).toBe('FUEL_COMBUSTION');
+    });
+  });
+
+  describe('Scope 2 Emissions', () => {
+    it('should apply correct grid emission factors', () => {
+      const activityData = {
+        electricity_consumed_kwh: 10000,
+        grid_region: 'INDIA_WESTERN',
+        emission_factor: 0.9 // tCO2/MWh
+      };
+      
+      const result = emissionsService.calculateScope2Emissions(activityData);
+      expect(result.total_emissions).toBe(9.0); // tCO2e
+    });
+  });
+});
+```
+
+========================================
+2. INTEGRATION TESTING SPECIFICATIONS
+========================================
+
+API ENDPOINT INTEGRATION TESTS:
+```javascript
+describe('API Integration Tests', () => {
+  describe('Authentication Flow', () => {
+    it('should complete full user registration and verification', async () => {
+      // Step 1: Register user
+      const registerResponse = await request(app)
+        .post('/api/auth/register')
+        .send(mockUserRegistration())
+        .expect(201);
+
+      const userId = registerResponse.body.user_id;
+
+      // Step 2: Submit identity verification
+      const verificationResponse = await request(app)
+        .post('/api/verification/submit-identity')
+        .set('Authorization', `Bearer ${registerResponse.body.access_token}`)
+        .attach('document_file', 'test/fixtures/passport.jpg')
+        .field('document_type', 'PASSPORT')
+        .expect(201);
+
+      // Step 3: Check verification status
+      const statusResponse = await request(app)
+        .get('/api/verification/my-status')
+        .set('Authorization', `Bearer ${registerResponse.body.access_token}`)
+        .expect(200);
+
+      expect(statusResponse.body.verification_status).toBe('PENDING');
+    });
+  });
+
+  describe('Registry Project Submission Flow', () => {
+    it('should complete project submission to tokenization', async () => {
+      const userToken = await getVerifiedUserToken();
+
+      // Step 1: Submit registry project
+      const projectResponse = await request(app)
+        .post('/api/registry/submit-project')
+        .set('Authorization', `Bearer ${userToken}`)
+        .attach('issuance_certificate', 'test/fixtures/verra_certificate.pdf')
+        .field('project_name', 'Test Solar Farm')
+        .field('registry_type', 'VERRA')
+        .field('registry_project_id', 'VCS-TEST-2023')
+        .expect(201);
+
+      const projectId = projectResponse.body.project_id;
+
+      // Step 2: Validate project (admin action)
+      const adminToken = await getAdminToken();
+      await request(app)
+        .put(`/api/admin/validate-project/${projectId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ validation_status: 'VALIDATED' })
+        .expect(200);
+
+      // Step 3: Request tokenization
+      await request(app)
+        .post(`/api/tokenization/request/${projectId}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ credits_to_tokenize: 1000 })
+        .expect(201);
+
+      // Step 4: Check tokenization status
+      const statusResponse = await request(app)
+        .get(`/api/tokenization/status/${projectId}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .expect(200);
+
+      expect(statusResponse.body.status).toBe('COMPLETED');
+      expect(statusResponse.body.tokens_minted).toBe(1000);
+    });
+  });
+});
+```
+
+DATABASE INTEGRATION TESTS:
+```javascript
+describe('Database Integration Tests', () => {
+  beforeEach(async () => {
+    await setupTestDatabase();
+  });
+
+  afterEach(async () => {
+    await cleanupTestDatabase();
+  });
+
+  describe('User Verification Workflow', () => {
+    it('should maintain data consistency across verification tables', async () => {
+      const user = await createTestUser();
+      const verificationRecord = await createVerificationRecord(user.id);
+      
+      // Verify foreign key relationships
+      const userWithVerification = await db.users.findByPk(user.id, {
+        include: [db.user_verification_records]
+      });
+      
+      expect(userWithVerification.user_verification_records).toHaveLength(1);
+      expect(userWithVerification.user_verification_records[0].id)
+        .toBe(verificationRecord.id);
+    });
+  });
+
+  describe('Credit Lifecycle Tracking', () => {
+    it('should maintain complete audit trail', async () => {
+      const project = await createTestProject();
+      const tokens = await createTokenizedCredits(project.id);
+      const listing = await createMarketplaceListing(tokens.id);
+      const purchase = await createPurchaseTransaction(listing.id);
+      
+      const lifecycleEvents = await db.credit_lifecycle_events.findAll({
+        where: { tokenized_credit_id: tokens.id },
+        order: [['timestamp', 'ASC']]
+      });
+      
+      expect(lifecycleEvents).toHaveLength(4);
+      expect(lifecycleEvents[0].event_type).toBe('TOKENIZED');
+      expect(lifecycleEvents[1].event_type).toBe('LISTED');
+      expect(lifecycleEvents[2].event_type).toBe('PURCHASED');
+      expect(lifecycleEvents[3].event_type).toBe('OWNERSHIP_TRANSFERRED');
+    });
+  });
+});
+```
+
+BLOCKCHAIN INTEGRATION TESTS:
+```javascript
+describe('Blockchain Integration Tests', () => {
+  let provider, deployer, carbonCreditContract;
+
+  beforeEach(async () => {
+    provider = new ethers.providers.JsonRpcProvider();
+    deployer = new ethers.Wallet(process.env.TEST_PRIVATE_KEY, provider);
+    carbonCreditContract = await deployCarbonCreditContract(deployer);
+  });
+
+  describe('Token Minting and Metadata', () => {
+    it('should mint tokens with correct metadata URI', async () => {
+      const projectData = mockRegistryProject();
+      const metadataHash = await uploadMetadataToIPFS(projectData);
+      
+      const tx = await carbonCreditContract.mintCredits(
+        deployer.address,
+        projectData.credits_to_tokenize,
+        metadataHash
+      );
+      
+      await tx.wait();
+      
+      const tokenId = await carbonCreditContract.getCurrentTokenId();
+      const tokenURI = await carbonCreditContract.tokenURI(tokenId);
+      const metadata = await fetchIPFSMetadata(tokenURI);
+      
+      expect(metadata.registry_project_id).toBe(projectData.registry_project_id);
+      expect(metadata.vintage_year).toBe(projectData.vintage_year);
+    });
+  });
+
+  describe('Credit Retirement', () => {
+    it('should burn tokens and emit retirement event', async () => {
+      const tokenId = await mintTestTokens(1000);
+      const retirementTx = await carbonCreditContract.retireCredits(tokenId, 500);
+      
+      const receipt = await retirementTx.wait();
+      const retirementEvent = receipt.events.find(e => e.event === 'CreditsRetired');
+      
+      expect(retirementEvent.args.tokenId).toBe(tokenId);
+      expect(retirementEvent.args.amount).toBe(500);
+      
+      const remainingBalance = await carbonCreditContract.balanceOf(deployer.address, tokenId);
+      expect(remainingBalance).toBe(500);
+    });
+  });
+});
+```
+
+========================================
+3. END-TO-END TESTING SPECIFICATIONS
+========================================
+
+CYPRESS E2E TESTS:
+```javascript
+describe('Complete User Journeys', () => {
+  describe('Project Developer Journey', () => {
+    it('should complete full project submission to sale', () => {
+      // Step 1: User Registration
+      cy.visit('/register');
+      cy.get('[data-cy=email]').type('developer@test.com');
+      cy.get('[data-cy=password]').type('SecurePass123!');
+      cy.get('[data-cy=role]').select('PROJECT_DEVELOPER');
+      cy.get('[data-cy=register-btn]').click();
+      
+      // Step 2: Identity Verification
+      cy.get('[data-cy=verification-prompt]').should('be.visible');
+      cy.get('[data-cy=start-verification]').click();
+      cy.get('[data-cy=document-type]').select('PASSPORT');
+      cy.get('[data-cy=document-upload]').attachFile('passport.jpg');
+      cy.get('[data-cy=submit-verification]').click();
+      
+      // Step 3: Project Submission
+      cy.get('[data-cy=submit-project]').click();
+      cy.get('[data-cy=project-name]').type('Test Solar Farm');
+      cy.get('[data-cy=registry-type]').select('VERRA');
+      cy.get('[data-cy=certificate-upload]').attachFile('verra_certificate.pdf');
+      cy.get('[data-cy=submit-project-btn]').click();
+      
+      // Step 4: Wait for Validation (simulate admin approval)
+      cy.task('approveProject', { projectName: 'Test Solar Farm' });
+      
+      // Step 5: Request Tokenization
+      cy.get('[data-cy=tokenize-credits]').click();
+      cy.get('[data-cy=credits-amount]').type('1000');
+      cy.get('[data-cy=confirm-tokenization]').click();
+      
+      // Step 6: Create Marketplace Listing
+      cy.get('[data-cy=create-listing]').click();
+      cy.get('[data-cy=price-per-credit]').type('15.50');
+      cy.get('[data-cy=quantity]').type('500');
+      cy.get('[data-cy=publish-listing]').click();
+      
+      cy.get('[data-cy=success-message]').should('contain', 'Listing published successfully');
+    });
+  });
+
+  describe('Company Buyer Journey', () => {
+    it('should complete purchase and retirement flow', () => {
+      // Step 1: Browse Marketplace
+      cy.visit('/marketplace');
+      cy.get('[data-cy=project-filter]').select('SOLAR');
+      cy.get('[data-cy=registry-filter]').select('VERRA');
+      cy.get('[data-cy=search-btn]').click();
+      
+      // Step 2: Purchase Credits
+      cy.get('[data-cy=credit-listing]').first().click();
+      cy.get('[data-cy=purchase-quantity]').type('100');
+      cy.get('[data-cy=purchase-btn]').click();
+      cy.get('[data-cy=confirm-purchase]').click();
+      
+      // Step 3: Submit Emissions Report
+      cy.get('[data-cy=my-portfolio]').click();
+      cy.get('[data-cy=submit-emissions]').click();
+      cy.get('[data-cy=scope1-emissions]').type('1250.5');
+      cy.get('[data-cy=scope2-emissions]').type('850.2');
+      cy.get('[data-cy=scope3-emissions]').type('2100.8');
+      cy.get('[data-cy=upload-supporting-docs]').attachFile('emissions_report.pdf');
+      cy.get('[data-cy=submit-report]').click();
+      
+      // Step 4: Request Retirement
+      cy.get('[data-cy=request-retirement]').click();
+      cy.get('[data-cy=credits-to-retire]').type('100');
+      cy.get('[data-cy=retirement-reason]').type('2023 corporate emissions offset');
+      cy.get('[data-cy=submit-retirement]').click();
+      
+      // Step 5: Wait for Auditor Approval
+      cy.task('approveRetirement', { companyEmail: 'buyer@test.com' });
+      
+      // Step 6: Download Certificate
+      cy.get('[data-cy=retirement-certificate]').should('be.visible');
+      cy.get('[data-cy=download-certificate]').click();
+    });
+  });
+
+  describe('Auditor Workflow', () => {
+    it('should complete emissions verification and retirement approval', () => {
+      cy.loginAsAuditor();
+      
+      // Step 1: Review Pending Audits
+      cy.get('[data-cy=pending-audits]').click();
+      cy.get('[data-cy=audit-item]').first().click();
+      
+      // Step 2: Review Emissions Report
+      cy.get('[data-cy=emissions-data]').should('be.visible');
+      cy.get('[data-cy=supporting-docs]').should('be.visible');
+      cy.get('[data-cy=calculation-review]').click();
+      
+      // Step 3: Verify Calculations
+      cy.get('[data-cy=scope1-verified]').check();
+      cy.get('[data-cy=scope2-verified]').check();
+      cy.get('[data-cy=scope3-verified]').check();
+      cy.get('[data-cy=credits-match-emissions]').check();
+      
+      // Step 4: Submit Approval
+      cy.get('[data-cy=audit-notes]').type('Emissions calculations verified and accurate');
+      cy.get('[data-cy=approve-retirement]').click();
+      cy.get('[data-cy=confirm-approval]').click();
+      
+      cy.get('[data-cy=success-message]').should('contain', 'Retirement approved');
+    });
+  });
+});
+```
+
+========================================
+4. PERFORMANCE TESTING SPECIFICATIONS
+========================================
+
+LOAD TESTING WITH ARTILLERY:
+```yaml
+# artillery-load-test.yml
+config:
+  target: 'http://localhost:3000'
+  phases:
+    - duration: 60
+      arrivalRate: 10
+      name: "Warm up"
+    - duration: 300
+      arrivalRate: 50
+      name: "Normal load"
+    - duration: 120
+      arrivalRate: 100
+      name: "Peak load"
+  payload:
+    path: "./test-data.csv"
+    fields:
+      - "email"
+      - "password"
+
+scenarios:
+  - name: "User Authentication Flow"
+    weight: 30
+    flow:
+      - post:
+          url: "/api/auth/login"
+          json:
+            email: "{{ email }}"
+            password: "{{ password }}"
+          capture:
+            - json: "$.access_token"
+              as: "token"
+      - get:
+          url: "/api/auth/profile"
+          headers:
+            Authorization: "Bearer {{ token }}"
+
+  - name: "Marketplace Browsing"
+    weight: 50
+    flow:
+      - get:
+          url: "/api/marketplace/listings"
+          qs:
+            page: "{{ $randomInt(1, 10) }}"
+            limit: 20
+      - get:
+          url: "/api/marketplace/listings/{{ $randomUUID() }}"
+
+  - name: "Credit Purchase Flow"
+    weight: 20
+    flow:
+      - post:
+          url: "/api/auth/login"
+          json:
+            email: "{{ email }}"
+            password: "{{ password }}"
+          capture:
+            - json: "$.access_token"
+              as: "token"
+      - post:
+          url: "/api/marketplace/purchase-credits"
+          headers:
+            Authorization: "Bearer {{ token }}"
+          json:
+            listing_id: "{{ $randomUUID() }}"
+            quantity: "{{ $randomInt(1, 100) }}"
+```
+
+STRESS TESTING SCENARIOS:
+```javascript
+describe('Stress Testing', () => {
+  describe('Database Performance', () => {
+    it('should handle concurrent user registrations', async () => {
+      const concurrentUsers = 100;
+      const registrationPromises = [];
+      
+      for (let i = 0; i < concurrentUsers; i++) {
+        registrationPromises.push(
+          request(app)
+            .post('/api/auth/register')
+            .send({
+              email: `user${i}@test.com`,
+              password: 'TestPass123!',
+              role: 'COMPANY_BUYER'
+            })
+        );
+      }
+      
+      const results = await Promise.allSettled(registrationPromises);
+      const successful = results.filter(r => r.status === 'fulfilled');
+      
+      expect(successful.length).toBeGreaterThan(concurrentUsers * 0.95);
+    });
+
+    it('should handle high-volume marketplace queries', async () => {
+      const queryCount = 1000;
+      const startTime = Date.now();
+      
+      const queryPromises = Array(queryCount).fill().map(() =>
+        request(app)
+          .get('/api/marketplace/listings')
+          .query({ page: Math.floor(Math.random() * 10) + 1 })
+      );
+      
+      await Promise.all(queryPromises);
+      const endTime = Date.now();
+      const avgResponseTime = (endTime - startTime) / queryCount;
+      
+      expect(avgResponseTime).toBeLessThan(100); // 100ms average
+    });
+  });
+
+  describe('Blockchain Performance', () => {
+    it('should handle concurrent tokenization requests', async () => {
+      const concurrentTokenizations = 10;
+      const projects = await createMultipleValidatedProjects(concurrentTokenizations);
+      
+      const tokenizationPromises = projects.map(project =>
+        tokenizationService.mintTokens({
+          project_id: project.id,
+          credits_to_tokenize: 1000
+        })
+      );
+      
+      const results = await Promise.allSettled(tokenizationPromises);
+      const successful = results.filter(r => r.status === 'fulfilled');
+      
+      expect(successful.length).toBe(concurrentTokenizations);
+    });
+  });
+});
+```
+
+========================================
+5. SECURITY TESTING SPECIFICATIONS
+========================================
+
+SECURITY VULNERABILITY TESTS:
+```javascript
+describe('Security Testing', () => {
+  describe('Authentication Security', () => {
+    it('should prevent SQL injection in login', async () => {
+      const maliciousPayload = {
+        email: "admin@test.com'; DROP TABLE users; --",
+        password: "password"
+      };
+      
+      const response = await request(app)
+        .post('/api/auth/login')
+        .send(maliciousPayload)
+        .expect(401);
+      
+      // Verify database integrity
+      const userCount = await db.users.count();
+      expect(userCount).toBeGreaterThan(0);
+    });
+
+    it('should prevent brute force attacks', async () => {
+      const email = 'test@example.com';
+      const attempts = [];
+      
+      for (let i = 0; i < 10; i++) {
+        attempts.push(
+          request(app)
+            .post('/api/auth/login')
+            .send({ email, password: `wrong${i}` })
+        );
+      }
+      
+      const results = await Promise.all(attempts);
+      const lastResult = results[results.length - 1];
+      
+      expect(lastResult.status).toBe(429); // Too Many Requests
+    });
+  });
+
+  describe('Document Security', () => {
+    it('should detect malicious file uploads', async () => {
+      const token = await getValidUserToken();
+      
+      const response = await request(app)
+        .post('/api/verification/submit-identity')
+        .set('Authorization', `Bearer ${token}`)
+        .attach('document_file', 'test/fixtures/malicious.exe')
+        .field('document_type', 'PASSPORT')
+        .expect(400);
+      
+      expect(response.body.error.message).toContain('Invalid file type');
+    });
+
+    it('should prevent document tampering', async () => {
+      const tamperedDocument = createTamperedDocument();
+      const result = await documentVerificationService.verifyDocument(tamperedDocument);
+      
+      expect(result.is_authentic).toBe(false);
+      expect(result.tampering_detected).toBe(true);
+      expect(result.fraud_score).toBeGreaterThan(0.8);
+    });
+  });
+
+  describe('Smart Contract Security', () => {
+    it('should prevent unauthorized token minting', async () => {
+      const unauthorizedUser = new ethers.Wallet.createRandom();
+      const contractWithUnauthorizedUser = carbonCreditContract.connect(unauthorizedUser);
+      
+      await expect(
+        contractWithUnauthorizedUser.mintCredits(
+          unauthorizedUser.address,
+          1000,
+          'QmTestHash'
+        )
+      ).to.be.revertedWith('Unauthorized: Only platform can mint');
+    });
+
+    it('should prevent double spending in retirement', async () => {
+      const tokenId = await mintTestTokens(1000);
+      
+      // First retirement
+      await carbonCreditContract.retireCredits(tokenId, 600);
+      
+      // Attempt to retire more than remaining balance
+      await expect(
+        carbonCreditContract.retireCredits(tokenId, 500)
+      ).to.be.revertedWith('Insufficient balance for retirement');
+    });
+  });
+});
+```
+
+PENETRATION TESTING SCENARIOS:
+```javascript
+describe('Penetration Testing', () => {
+  describe('API Security', () => {
+    it('should prevent unauthorized access to admin endpoints', async () => {
+      const userToken = await getUserToken('COMPANY_BUYER');
+      
+      const response = await request(app)
+        .get('/api/admin/system-stats')
+        .set('Authorization', `Bearer ${userToken}`)
+        .expect(403);
+      
+      expect(response.body.error.code).toBe('INSUFFICIENT_PRIVILEGES');
+    });
+
+    it('should validate JWT token integrity', async () => {
+      const tamperedToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.TAMPERED.signature';
+      
+      const response = await request(app)
+        .get('/api/auth/profile')
+        .set('Authorization', `Bearer ${tamperedToken}`)
+        .expect(401);
+      
+      expect(response.body.error.code).toBe('INVALID_TOKEN');
+    });
+  });
+
+  describe('Data Validation', () => {
+    it('should sanitize user inputs', async () => {
+      const token = await getValidUserToken();
+      const xssPayload = '<script>alert("xss")</script>';
+      
+      const response = await request(app)
+        .post('/api/registry/submit-project')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          project_name: xssPayload,
+          registry_type: 'VERRA'
+        });
+      
+      // Should sanitize the input
+      const project = await db.registry_projects.findOne({
+        where: { project_name: xssPayload }
+      });
+      
+      expect(project).toBeNull();
+    });
+  });
+});
+```
+
+========================================
+6. TEST DATA MANAGEMENT
+========================================
+
+TEST FIXTURES AND FACTORIES:
+```javascript
+// test/fixtures/userFactory.js
+export const createTestUser = (overrides = {}) => ({
+  email: faker.internet.email(),
+  password_hash: bcrypt.hashSync('TestPass123!', 10),
+  role: 'PROJECT_DEVELOPER',
+  verification_status: 'VERIFIED',
+  verification_level: 'ENHANCED',
+  wallet_address: faker.finance.ethereumAddress(),
+  ...overrides
+});
+
+// test/fixtures/projectFactory.js
+export const createTestProject = (overrides = {}) => ({
+  project_name: faker.company.name() + ' Solar Farm',
+  project_type: 'SOLAR',
+  registry_type: 'VERRA',
+  registry_project_id: `VCS-${faker.number.int({ min: 1000, max: 9999 })}-2023`,
+  total_credits_issued: faker.number.int({ min: 1000, max: 100000 }),
+  vintage_year: 2023,
+  validation_status: 'VALIDATED',
+  location: {
+    country: 'India',
+    region: 'Maharashtra',
+    coordinates: {
+      latitude: faker.location.latitude(),
+      longitude: faker.location.longitude()
+    }
+  },
+  ...overrides
+});
+
+// test/fixtures/documentFactory.js
+export const mockVerraDocument = () => ({
+  document_type: 'ISSUANCE_CERTIFICATE',
+  document_name: 'VCS_Certificate_Test.pdf',
+  registry_reference: 'VCS-001-2023',
+  content: generateMockPDFContent('VERRA'),
+  metadata: {
+    issuer: 'Verra Registry',
+    issue_date: '2023-12-01',
+    project_id: 'VCS-001-2023'
+  }
+});
+```
+
+DATABASE SEEDING:
+```javascript
+// test/seeds/testDataSeeder.js
+export class TestDataSeeder {
+  static async seedDatabase() {
+    await this.seedUsers();
+    await this.seedProjects();
+    await this.seedMarketplaceListings();
+    await this.seedEmissionsReports();
+  }
+
+  static async seedUsers() {
+    const users = [
+      createTestUser({ role: 'PROJECT_DEVELOPER', email: 'developer@test.com' }),
+      createTestUser({ role: 'COMPANY_BUYER', email: 'buyer@test.com' }),
+      createTestUser({ role: 'AUDITOR', email: 'auditor@test.com' }),
+      createTestUser({ role: 'PLATFORM_ADMIN', email: 'admin@test.com' })
+    ];
+
+    return await db.users.bulkCreate(users);
+  }
+
+  static async seedProjects() {
+    const projects = Array(10).fill().map(() => createTestProject());
+    return await db.registry_projects.bulkCreate(projects);
+  }
+}
+```
+
+========================================
+7. CONTINUOUS TESTING INTEGRATION
+========================================
+
+GITHUB ACTIONS CI/CD PIPELINE:
+```yaml
+# .github/workflows/test.yml
+name: Comprehensive Testing Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Run unit tests
+      run: npm run test:unit
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test
+        REDIS_URL: redis://localhost:6379
+    
+    - name: Upload coverage reports
+      uses: codecov/codecov-action@v3
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup test environment
+      run: |
+        docker-compose -f docker-compose.test.yml up -d
+        sleep 30
+    
+    - name: Run integration tests
+      run: npm run test:integration
+    
+    - name: Run API tests
+      run: npm run test:api
+
+  smart-contract-tests:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+    
+    - name: Install Hardhat dependencies
+      run: npm install --prefix contracts
+    
+    - name: Run contract tests
+      run: |
+        cd contracts
+        npx hardhat test
+        npx hardhat coverage
+
+  e2e-tests:
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests]
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup full application stack
+      run: |
+        docker-compose -f docker-compose.e2e.yml up -d
+        sleep 60
+    
+    - name: Run Cypress tests
+      uses: cypress-io/github-action@v5
+      with:
+        wait-on: 'http://localhost:3000'
+        wait-on-timeout: 120
+
+  security-tests:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Run security scan
+      uses: securecodewarrior/github-action-add-sarif@v1
+      with:
+        sarif-file: security-scan-results.sarif
+    
+    - name: Run dependency audit
+      run: npm audit --audit-level high
+
+  performance-tests:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup performance test environment
+      run: docker-compose -f docker-compose.perf.yml up -d
+    
+    - name: Run load tests
+      run: |
+        npm install -g artillery
+        artillery run test/performance/load-test.yml
+    
+    - name: Upload performance results
+      uses: actions/upload-artifact@v3
+      with:
+        name: performance-results
+        path: performance-report.html
+```
+
+TEST REPORTING AND METRICS:
+```javascript
+// jest.config.js
+module.exports = {
+  collectCoverage: true,
+  coverageDirectory: 'coverage',
+  coverageReporters: ['text', 'lcov', 'html', 'cobertura'],
+  coverageThreshold: {
+    global: {
+      branches: 80,
+      functions: 80,
+      lines: 80,
+      statements: 80
+    }
+  },
+  testResultsProcessor: 'jest-sonar-reporter',
+  reporters: [
+    'default',
+    ['jest-junit', {
+      outputDirectory: 'test-results',
+      outputName: 'junit.xml'
+    }],
+    ['jest-html-reporters', {
+      publicPath: './test-results',
+      filename: 'report.html'
+    }]
+  ]
+};
+```
+
+========================================
+TESTING CHECKLIST AND SUCCESS CRITERIA
+========================================
+
+UNIT TESTING COVERAGE REQUIREMENTS:
+✅ Registry validation logic: >95% coverage
+✅ User verification workflows: >90% coverage
+✅ Tokenization smart contract interactions: >95% coverage
+✅ Emissions calculation algorithms: >98% coverage
+✅ Fraud detection mechanisms: >85% coverage
+✅ Audit workflow logic: >90% coverage
+
+INTEGRATION TESTING REQUIREMENTS:
+✅ All API endpoints tested with valid/invalid inputs
+✅ Database transactions and rollbacks verified
+✅ External service integrations mocked and tested
+✅ Blockchain interactions tested on test networks
+✅ File upload and IPFS storage tested
+
+PERFORMANCE BENCHMARKS:
+✅ API response times: <200ms for 95th percentile
+✅ Database queries: <50ms for complex joins
+✅ Blockchain transactions: <30 seconds confirmation
+✅ Concurrent user handling: 1000+ simultaneous users
+✅ File upload processing: <5 seconds for 10MB files
+
+SECURITY TESTING REQUIREMENTS:
+✅ All OWASP Top 10 vulnerabilities tested
+✅ Authentication and authorization mechanisms verified
+✅ Input validation and sanitization confirmed
+✅ Smart contract security audits passed
+✅ Data encryption and privacy protections validated
+
+E2E TESTING COVERAGE:
+✅ Complete user journeys for all portal types
+✅ Cross-portal workflows tested
+✅ Error handling and recovery scenarios
+✅ Mobile and responsive design compatibility
+✅ Browser compatibility (Chrome, Firefox, Safari, Edge)
+
+This comprehensive testing strategy ensures the Carbon Credit Marketplace is robust, secure, and ready for production deployment with full confidence in its reliability and performance.

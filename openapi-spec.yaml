@@ -1,0 +1,837 @@
+openapi: 3.0.3
+info:
+  title: Carbon Credit Marketplace API
+  description: Registry-based blockchain carbon credit marketplace with comprehensive verification
+  version: 1.0.0
+  contact:
+    name: Carbon Credit Marketplace
+    email: api@carboncreditmarketplace.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://api.example.com/v1
+    description: Production server (URL TBD)
+  - url: https://api-staging.example.com/v1
+    description: Staging server (URL TBD)
+  - url: http://localhost:3000/api/v1
+    description: Development server
+
+security:
+  - BearerAuth: []
+
+paths:
+  # Authentication Endpoints
+  /auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register new user
+      description: Register a new user account with role selection
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+                - role
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "developer@example.com"
+                password:
+                  type: string
+                  minLength: 8
+                  example: "SecurePass123!"
+                role:
+                  type: string
+                  enum: [PROJECT_DEVELOPER, COMPANY_BUYER, AUDITOR, PLATFORM_ADMIN, VERIFICATION_OFFICER]
+                  example: "PROJECT_DEVELOPER"
+                company_details:
+                  type: object
+                  properties:
+                    company_name:
+                      type: string
+                    business_type:
+                      type: string
+                    industry:
+                      type: string
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "User registered successfully"
+                  user_id:
+                    type: string
+                    format: uuid
+                  verification_required:
+                    type: boolean
+                    example: true
+        '400':
+          description: Invalid input data
+        '409':
+          description: Email already exists
+
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      description: Authenticate user and return JWT token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  access_token:
+                    type: string
+                  refresh_token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Account not verified
+
+  # User Verification Endpoints
+  /verification/submit-identity:
+    post:
+      tags:
+        - User Verification
+      summary: Submit identity verification
+      description: Submit identity documents for KYC verification
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - document_type
+                - document_file
+              properties:
+                document_type:
+                  type: string
+                  enum: [PASSPORT, DRIVERS_LICENSE, NATIONAL_ID]
+                document_file:
+                  type: string
+                  format: binary
+                document_number:
+                  type: string
+                issuing_authority:
+                  type: string
+                issue_date:
+                  type: string
+                  format: date
+                expiry_date:
+                  type: string
+                  format: date
+      responses:
+        '201':
+          description: Identity verification submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  verification_id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    example: "SUBMITTED"
+                  estimated_completion:
+                    type: string
+                    example: "2-3 business days"
+
+  /verification/submit-business:
+    post:
+      tags:
+        - User Verification
+      summary: Submit business verification
+      description: Submit business documents for KYB verification
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - business_name
+                - business_registration_number
+                - business_type
+                - business_registration_document
+              properties:
+                business_name:
+                  type: string
+                business_registration_number:
+                  type: string
+                business_type:
+                  type: string
+                  enum: [CORPORATION, LLC, PARTNERSHIP, SOLE_PROPRIETORSHIP, NGO]
+                industry_sector:
+                  type: string
+                business_address:
+                  type: object
+                  properties:
+                    street:
+                      type: string
+                    city:
+                      type: string
+                    country:
+                      type: string
+                    postal_code:
+                      type: string
+                business_registration_document:
+                  type: string
+                  format: binary
+                tax_certificate:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Business verification submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  verification_id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    example: "SUBMITTED"
+
+  /verification/my-status:
+    get:
+      tags:
+        - User Verification
+      summary: Get verification status
+      description: Get current verification status for the authenticated user
+      responses:
+        '200':
+          description: Verification status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  verification_status:
+                    type: string
+                    enum: [UNVERIFIED, PENDING, VERIFIED, REJECTED, SUSPENDED]
+                  verification_level:
+                    type: string
+                    enum: [BASIC, ENHANCED, PREMIUM]
+                  identity_verification:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                      submission_date:
+                        type: string
+                        format: date-time
+                      completion_date:
+                        type: string
+                        format: date-time
+                  business_verification:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                      submission_date:
+                        type: string
+                        format: date-time
+                  required_actions:
+                    type: array
+                    items:
+                      type: string
+                  verification_expiry:
+                    type: string
+                    format: date-time
+
+  # Registry Project Submission Endpoints
+  /registry/submit-project:
+    post:
+      tags:
+        - Registry Projects
+      summary: Submit registry project
+      description: Submit a project with registry-issued credits for tokenization
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - project_name
+                - registry_type
+                - registry_project_id
+                - total_credits_issued
+                - vintage_year
+                - issuance_certificate
+              properties:
+                project_name:
+                  type: string
+                  example: "Solar Farm Maharashtra"
+                project_type:
+                  type: string
+                  enum: [SOLAR, WIND, FOREST, MANGROVE, BIOMASS, HYDRO, GEOTHERMAL]
+                registry_type:
+                  type: string
+                  enum: [VERRA, GOLD_STANDARD, GOVERNMENT, OTHER]
+                registry_project_id:
+                  type: string
+                  example: "VCS-001-2023"
+                total_credits_issued:
+                  type: number
+                  example: 10000
+                credits_for_tokenization:
+                  type: number
+                  example: 8000
+                vintage_year:
+                  type: integer
+                  example: 2023
+                issuance_date:
+                  type: string
+                  format: date
+                methodology:
+                  type: string
+                  example: "VM0001"
+                project_description:
+                  type: string
+                location:
+                  type: object
+                  properties:
+                    country:
+                      type: string
+                    region:
+                      type: string
+                    coordinates:
+                      type: object
+                      properties:
+                        latitude:
+                          type: number
+                        longitude:
+                          type: number
+                issuance_certificate:
+                  type: string
+                  format: binary
+                vvb_report:
+                  type: string
+                  format: binary
+                registry_statement:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Project submitted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  project_id:
+                    type: string
+                    format: uuid
+                  validation_status:
+                    type: string
+                    example: "PENDING_REVIEW"
+                  estimated_validation_time:
+                    type: string
+                    example: "3-5 business days"
+
+  /registry/my-projects:
+    get:
+      tags:
+        - Registry Projects
+      summary: Get my projects
+      description: Get all projects submitted by the authenticated developer
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, VALIDATED, REJECTED, TOKENIZED]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Projects retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  projects:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RegistryProject'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+  /registry/projects/{projectId}:
+    get:
+      tags:
+        - Registry Projects
+      summary: Get project details
+      description: Get detailed information about a specific project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Project details retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistryProject'
+        '404':
+          description: Project not found
+
+  # Tokenization Endpoints
+  /tokenization/request/{projectId}:
+    post:
+      tags:
+        - Tokenization
+      summary: Request tokenization
+      description: Request blockchain tokenization for validated registry project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - credits_to_tokenize
+              properties:
+                credits_to_tokenize:
+                  type: number
+                  example: 5000
+                token_metadata:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    symbol:
+                      type: string
+                    description:
+                      type: string
+      responses:
+        '201':
+          description: Tokenization requested
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  tokenization_id:
+                    type: string
+                    format: uuid
+                  estimated_completion:
+                    type: string
+                    example: "1-2 hours"
+
+  /tokenization/status/{projectId}:
+    get:
+      tags:
+        - Tokenization
+      summary: Get tokenization status
+      description: Get the current status of tokenization process
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Tokenization status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [PENDING, IN_PROGRESS, COMPLETED, FAILED]
+                  blockchain_tx_hash:
+                    type: string
+                  token_contract_address:
+                    type: string
+                  token_id:
+                    type: string
+                  tokens_minted:
+                    type: number
+                  completion_date:
+                    type: string
+                    format: date-time
+
+  # Marketplace Endpoints
+  /marketplace/listings:
+    get:
+      tags:
+        - Marketplace
+      summary: Get marketplace listings
+      description: Browse available carbon credits for purchase
+      parameters:
+        - name: project_type
+          in: query
+          schema:
+            type: string
+            enum: [SOLAR, WIND, FOREST, MANGROVE, BIOMASS]
+        - name: registry_type
+          in: query
+          schema:
+            type: string
+            enum: [VERRA, GOLD_STANDARD, GOVERNMENT]
+        - name: vintage_year
+          in: query
+          schema:
+            type: integer
+        - name: min_price
+          in: query
+          schema:
+            type: number
+        - name: max_price
+          in: query
+          schema:
+            type: number
+        - name: country
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Listings retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  listings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MarketplaceListing'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+  /marketplace/create-listing:
+    post:
+      tags:
+        - Marketplace
+      summary: Create marketplace listing
+      description: List tokenized credits for sale on marketplace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - tokenized_credit_id
+                - price_per_credit
+                - quantity_available
+              properties:
+                tokenized_credit_id:
+                  type: string
+                  format: uuid
+                price_per_credit:
+                  type: number
+                  example: 15.50
+                currency:
+                  type: string
+                  enum: [USD, ETH, USDC]
+                  default: USD
+                quantity_available:
+                  type: number
+                  example: 1000
+                expiry_date:
+                  type: string
+                  format: date-time
+                listing_description:
+                  type: string
+      responses:
+        '201':
+          description: Listing created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  listing_id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    example: "ACTIVE"
+
+  /marketplace/purchase-credits:
+    post:
+      tags:
+        - Marketplace
+      summary: Purchase carbon credits
+      description: Purchase carbon credits from marketplace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - listing_id
+                - quantity
+              properties:
+                listing_id:
+                  type: string
+                  format: uuid
+                quantity:
+                  type: number
+                  example: 100
+                buyer_wallet_address:
+                  type: string
+                  example: "0x742d35Cc6634C0532925a3b8D0c9C5e"
+      responses:
+        '201':
+          description: Purchase initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  transaction_id:
+                    type: string
+                    format: uuid
+                  blockchain_tx_hash:
+                    type: string
+                  total_amount:
+                    type: number
+                  status:
+                    type: string
+                    example: "PENDING"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [PROJECT_DEVELOPER, COMPANY_BUYER, AUDITOR, PLATFORM_ADMIN, VERIFICATION_OFFICER]
+        verification_status:
+          type: string
+          enum: [UNVERIFIED, PENDING, VERIFIED, REJECTED, SUSPENDED]
+        verification_level:
+          type: string
+          enum: [BASIC, ENHANCED, PREMIUM]
+        wallet_address:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    RegistryProject:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_name:
+          type: string
+        project_type:
+          type: string
+          enum: [SOLAR, WIND, FOREST, MANGROVE, BIOMASS, HYDRO, GEOTHERMAL]
+        registry_type:
+          type: string
+          enum: [VERRA, GOLD_STANDARD, GOVERNMENT, OTHER]
+        registry_project_id:
+          type: string
+        total_credits_issued:
+          type: number
+        credits_available_for_tokenization:
+          type: number
+        vintage_year:
+          type: integer
+        validation_status:
+          type: string
+          enum: [PENDING, VALIDATED, REJECTED]
+        location:
+          type: object
+          properties:
+            country:
+              type: string
+            region:
+              type: string
+            coordinates:
+              type: object
+              properties:
+                latitude:
+                  type: number
+                longitude:
+                  type: number
+        created_at:
+          type: string
+          format: date-time
+
+    MarketplaceListing:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_name:
+          type: string
+        project_type:
+          type: string
+        registry_type:
+          type: string
+        vintage_year:
+          type: integer
+        price_per_credit:
+          type: number
+        currency:
+          type: string
+        quantity_available:
+          type: number
+        seller_verification_level:
+          type: string
+        location:
+          type: object
+          properties:
+            country:
+              type: string
+            region:
+              type: string
+        listing_date:
+          type: string
+          format: date-time
+        expiry_date:
+          type: string
+          format: date-time
+
+    Pagination:
+      type: object
+      properties:
+        current_page:
+          type: integer
+        per_page:
+          type: integer
+        total_pages:
+          type: integer
+        total_items:
+          type: integer
+        has_next_page:
+          type: boolean
+        has_prev_page:
+          type: boolean
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object

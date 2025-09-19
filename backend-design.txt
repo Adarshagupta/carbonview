@@ -1,0 +1,694 @@
+BACKEND-FIRST DESIGN DOCUMENT - REGISTRY-BASED CARBON CREDIT MARKETPLACE
+COMPREHENSIVE API SPECIFICATION
+
+========================================
+PHASE 1: PORTALS AND USER ROLES ENUMERATION
+========================================
+
+REGISTRY-BASED FLOW OVERVIEW:
+Developer → Registry Validation → Platform Tokenization → Marketplace → Purchase → Retirement → Auditor Verification
+
+USER ROLES AND PERMISSIONS:
+
+1. PROJECT_DEVELOPER (Developer Portal User)
+   - Submit registry-issued credits to platform
+   - Upload registry documents and certificates
+   - Set pricing for tokenized credits
+   - Monitor sales and transactions
+   - View tokenization status
+
+2. COMPANY_BUYER (Buyer Portal User)
+   - Browse and purchase tokenized credits
+   - Report company emissions (Scope 1/2/3)
+   - Submit retirement requests with emissions data
+   - Manage credit portfolio
+   - View retirement certificates
+
+3. AUDITOR (Auditor Portal User)
+   - Verify company emission reports
+   - Review retirement requests
+   - Confirm credits match emissions
+   - Approve/reject retirement requests
+   - Generate audit reports
+
+4. PLATFORM_ADMIN (Admin Portal User)
+   - Validate registry documents
+   - Monitor tokenization process
+   - Oversee marketplace operations
+   - Generate system reports
+   - Manage user accounts
+
+5. REGISTRY_INTEGRATOR (System Role)
+   - Interface with external registries (Verra/GS/Govt)
+   - Validate registry credentials
+   - Sync credit status
+   - Handle registry API calls
+
+6. VERIFICATION_OFFICER (Platform Verification Role)
+   - Verify user identity and credentials
+   - Validate business registration documents
+   - Approve/reject user verification requests
+   - Monitor compliance and fraud detection
+   - Manage KYC/KYB processes
+
+========================================
+PORTAL FEATURE BREAKDOWN
+========================================
+
+DEVELOPER PORTAL FEATURES:
+- Registry document submission interface
+- Credit details form (quantity, vintage, project info)
+- Document validation status tracking
+- Tokenization request and monitoring
+- Marketplace listing management
+- Sales analytics and revenue tracking
+- Project portfolio dashboard
+
+BUYER PORTAL FEATURES:
+- Credit marketplace browsing with registry filters
+- Purchase transaction interface
+- Emission reporting forms (Scope 1/2/3)
+- Activity data submission tools
+- Retirement request workflow
+- Credit portfolio management
+- Certificate download center
+
+AUDITOR PORTAL FEATURES:
+- Emission report review interface
+- Retirement request verification tools
+- Document analysis and validation
+- Audit decision recording
+- Correction request system
+- Audit trail management
+- Performance analytics
+
+ADMIN PORTAL FEATURES:
+- Registry document validation tools
+- Platform tokenization oversight
+- User management and verification
+- System health monitoring
+- Transaction oversight
+- Compliance reporting
+- Emergency controls
+
+VERIFICATION PORTAL FEATURES:
+- User identity verification (KYC/KYB)
+- Business registration document validation
+- Credential verification workflows
+- Fraud detection and monitoring
+- Compliance status tracking
+- Verification decision recording
+- Appeal and correction processes
+
+========================================
+SERVICE BOUNDARIES AND ARCHITECTURE
+========================================
+
+CORE SERVICES:
+
+1. Registry Integration Service
+   - Validates registry documents
+   - Interfaces with external registry APIs
+   - Manages registry credential verification
+   - Handles registry status synchronization
+
+2. Document Validation Service
+   - Basic document format validation
+   - Registry authenticity checks
+   - Document storage in IPFS
+   - Validation workflow management
+
+3. Tokenization Service
+   - Mints blockchain tokens (1:1 ratio)
+   - Links tokens to registry IDs
+   - Manages token metadata
+   - Handles blockchain transactions
+
+4. Marketplace Service
+   - Lists tokenized credits for sale
+   - Manages purchase transactions
+   - Handles pricing and availability
+   - Processes smart contract transfers
+
+5. Emissions Reporting Service
+   - Processes company emission reports
+   - Validates emission calculations
+   - Manages Scope 1/2/3 data
+   - Stores supporting documents
+
+6. Retirement Service
+   - Handles retirement requests
+   - Links retirements to emission reports
+   - Manages auditor assignments
+   - Processes credit burning
+
+7. Audit Workflow Service
+   - Manages auditor assignments
+   - Tracks audit progress
+   - Handles approval/rejection decisions
+   - Generates audit reports
+
+8. Certificate Service
+   - Generates retirement certificates
+   - Links blockchain and registry references
+   - Manages certificate storage
+   - Handles certificate distribution
+
+9. User Verification Service
+   - Manages KYC/KYB processes
+   - Validates identity documents
+   - Performs background checks
+   - Handles verification workflows
+   - Monitors compliance status
+
+10. Document Verification Service
+    - Validates document authenticity
+    - Performs digital signature verification
+    - Checks document integrity
+    - Manages verification workflows
+    - Handles fraud detection
+
+EXTERNAL INTEGRATIONS:
+1. Verra Registry API
+2. Gold Standard Registry API
+3. Government Registry Systems
+4. Ethereum Blockchain (Smart Contracts)
+5. IPFS (Document Storage)
+6. Email Service (Notifications)
+7. KYC/AML Service Providers (Jumio, Onfido)
+8. Digital Identity Verification Services
+9. Business Registry APIs
+10. Credit Bureau APIs
+
+========================================
+DATABASE SCHEMA DESIGN
+========================================
+
+CORE ENTITIES:
+
+Users Table:
+- id (UUID, Primary Key)
+- email (Unique, Not Null)
+- password_hash (Not Null)
+- role (ENUM: PROJECT_DEVELOPER, COMPANY_BUYER, AUDITOR, PLATFORM_ADMIN, VERIFICATION_OFFICER)
+- wallet_address (Ethereum address)
+- verification_status (ENUM: UNVERIFIED, PENDING, VERIFIED, REJECTED, SUSPENDED)
+- verification_level (ENUM: BASIC, ENHANCED, PREMIUM)
+- registry_credentials (JSONB) - for developers
+- company_details (JSONB) - for buyers
+- verification_data (JSONB) - KYC/KYB information
+- last_verification_date (Timestamp)
+- verification_expiry_date (Timestamp)
+- created_at, updated_at
+
+User_Verification_Records Table:
+- id (UUID, Primary Key)
+- user_id (Foreign Key to Users)
+- verification_type (ENUM: IDENTITY, BUSINESS, CREDENTIALS, ENHANCED_DD)
+- verification_method (ENUM: DOCUMENT_UPLOAD, API_VERIFICATION, MANUAL_REVIEW)
+- submitted_documents (JSONB array of IPFS hashes)
+- verification_provider (String) - Jumio, Onfido, etc.
+- provider_reference_id (String)
+- verification_result (JSONB)
+- status (ENUM: SUBMITTED, IN_PROGRESS, COMPLETED, FAILED, EXPIRED)
+- verified_by (Foreign Key to Users) - verification officer
+- verification_notes (Text)
+- submission_date (Timestamp)
+- completion_date (Timestamp)
+- expiry_date (Timestamp)
+
+Identity_Documents Table:
+- id (UUID, Primary Key)
+- user_id (Foreign Key to Users)
+- document_type (ENUM: PASSPORT, DRIVERS_LICENSE, NATIONAL_ID, BUSINESS_REGISTRATION, TAX_CERTIFICATE, UTILITY_BILL)
+- document_number (String, Encrypted)
+- issuing_authority (String)
+- issue_date (Date)
+- expiry_date (Date)
+- document_hash (String - IPFS hash)
+- verification_status (ENUM: PENDING, VERIFIED, REJECTED, EXPIRED)
+- verification_provider_result (JSONB)
+- upload_date (Timestamp)
+- verification_date (Timestamp)
+
+Business_Verification_Data Table:
+- id (UUID, Primary Key)
+- user_id (Foreign Key to Users)
+- business_name (String)
+- business_registration_number (String, Encrypted)
+- business_type (ENUM: CORPORATION, LLC, PARTNERSHIP, SOLE_PROPRIETORSHIP, NGO)
+- industry_sector (String)
+- business_address (JSONB)
+- incorporation_date (Date)
+- tax_identification_number (String, Encrypted)
+- authorized_representatives (JSONB array)
+- business_licenses (JSONB array of IPFS hashes)
+- financial_statements (JSONB array of IPFS hashes)
+- verification_status (ENUM: PENDING, VERIFIED, REJECTED)
+- verification_date (Timestamp)
+
+Registry_Projects Table:
+- id (UUID, Primary Key)
+- developer_id (Foreign Key to Users)
+- registry_type (ENUM: VERRA, GOLD_STANDARD, GOVERNMENT, OTHER)
+- registry_project_id (String, Unique per registry)
+- project_name (Not Null)
+- project_type (ENUM: SOLAR, WIND, FOREST, MANGROVE, BIOMASS, etc.)
+- location (JSONB - country, region, coordinates)
+- methodology (String)
+- vintage_year (Integer)
+- issuance_date (Date)
+- total_credits_issued (Numeric)
+- credits_available_for_tokenization (Numeric)
+- project_description (Text)
+- additionality_claims (Text)
+- created_at, updated_at
+
+Registry_Documents Table:
+- id (UUID, Primary Key)
+- project_id (Foreign Key to Registry_Projects)
+- document_type (ENUM: ISSUANCE_CERTIFICATE, VVB_REPORT, REGISTRY_STATEMENT, PROJECT_DESIGN)
+- document_name (String)
+- document_hash (String - IPFS hash)
+- registry_reference (String)
+- upload_date (Timestamp)
+- validation_status (ENUM: PENDING, VALIDATED, REJECTED)
+- validation_notes (Text)
+- digital_signature_verified (Boolean)
+- document_integrity_hash (String)
+- authenticity_score (Numeric)
+- fraud_risk_assessment (JSONB)
+
+Document_Verification_Logs Table:
+- id (UUID, Primary Key)
+- document_id (Foreign Key to Registry_Documents or Identity_Documents)
+- verification_type (ENUM: AUTHENTICITY, INTEGRITY, SIGNATURE, FRAUD_DETECTION)
+- verification_method (ENUM: AUTOMATED, MANUAL, THIRD_PARTY_API)
+- verification_provider (String)
+- verification_result (JSONB)
+- confidence_score (Numeric)
+- flags_detected (JSONB array)
+- verified_by (Foreign Key to Users)
+- verification_date (Timestamp)
+- verification_notes (Text)
+
+Tokenized_Credits Table:
+- id (UUID, Primary Key)
+- registry_project_id (Foreign Key)
+- token_contract_address (String)
+- token_id (String)
+- registry_credit_serial_numbers (JSONB array)
+- token_quantity (Numeric)
+- current_owner (Foreign Key to Users)
+- status (ENUM: MINTED, LISTED, SOLD, RETIRED)
+- mint_transaction_hash (String)
+- mint_date (Timestamp)
+- metadata_ipfs_hash (String)
+
+Marketplace_Listings Table:
+- id (UUID, Primary Key)
+- tokenized_credit_id (Foreign Key)
+- seller_id (Foreign Key to Users)
+- price_per_credit (Numeric)
+- currency (ENUM: USD, ETH, USDC)
+- quantity_available (Numeric)
+- listing_date (Timestamp)
+- expiry_date (Timestamp)
+- status (ENUM: ACTIVE, SOLD, EXPIRED, CANCELLED)
+- listing_metadata (JSONB)
+
+Purchase_Transactions Table:
+- id (UUID, Primary Key)
+- buyer_id (Foreign Key to Users)
+- seller_id (Foreign Key to Users)
+- tokenized_credit_id (Foreign Key)
+- quantity_purchased (Numeric)
+- price_per_credit (Numeric)
+- total_amount (Numeric)
+- currency (String)
+- blockchain_tx_hash (String)
+- purchase_date (Timestamp)
+- status (ENUM: PENDING, COMPLETED, FAILED)
+
+Company_Emissions Table:
+- id (UUID, Primary Key)
+- company_id (Foreign Key to Users)
+- reporting_period_start (Date)
+- reporting_period_end (Date)
+- scope1_emissions (Numeric) - direct emissions
+- scope2_emissions (Numeric) - electricity consumption
+- scope3_emissions (Numeric) - supply chain
+- total_emissions (Numeric)
+- calculation_methodology (String)
+- activity_data (JSONB)
+- supporting_documents (JSONB array of IPFS hashes)
+- submission_date (Timestamp)
+- verification_status (ENUM: UNVERIFIED, VERIFIED, REJECTED)
+
+Retirement_Requests Table:
+- id (UUID, Primary Key)
+- company_id (Foreign Key to Users)
+- tokenized_credit_id (Foreign Key)
+- emissions_report_id (Foreign Key to Company_Emissions)
+- credits_to_retire (Numeric)
+- retirement_reason (Text)
+- retirement_justification (Text)
+- supporting_documents (JSONB array)
+- request_date (Timestamp)
+- status (ENUM: SUBMITTED, IN_REVIEW, APPROVED, REJECTED)
+- auditor_id (Foreign Key to Users)
+
+Retirement_Audits Table:
+- id (UUID, Primary Key)
+- retirement_request_id (Foreign Key)
+- auditor_id (Foreign Key to Users)
+- audit_start_date (Timestamp)
+- audit_completion_date (Timestamp)
+- emissions_verified (Boolean)
+- credits_match_emissions (Boolean)
+- audit_notes (Text)
+- decision (ENUM: APPROVE, REJECT, REQUEST_CORRECTIONS)
+- corrections_requested (JSONB)
+
+Retirement_Certificates Table:
+- id (UUID, Primary Key)
+- retirement_request_id (Foreign Key)
+- certificate_number (String, Unique)
+- blockchain_burn_tx_hash (String)
+- registry_retirement_reference (String)
+- certificate_ipfs_hash (String)
+- issue_date (Timestamp)
+- credits_retired (Numeric)
+- company_emissions_offset (Numeric)
+
+Credit_Lifecycle_Events Table:
+- id (UUID, Primary Key)
+- tokenized_credit_id (Foreign Key)
+- event_type (ENUM: REGISTRY_SUBMITTED, VALIDATED, TOKENIZED, LISTED, PURCHASED, RETIREMENT_REQUESTED, RETIRED)
+- actor_id (Foreign Key to Users)
+- blockchain_tx_hash (String)
+- registry_reference (String)
+- event_data (JSONB)
+- timestamp (Timestamp)
+
+========================================
+API ENDPOINTS SPECIFICATION
+========================================
+
+AUTHENTICATION ENDPOINTS:
+POST /api/auth/register
+POST /api/auth/login
+POST /api/auth/logout
+POST /api/auth/refresh-token
+GET /api/auth/profile
+PUT /api/auth/profile
+
+REGISTRY PROJECT SUBMISSION:
+POST /api/registry/submit-project
+GET /api/registry/my-projects
+GET /api/registry/projects/:id
+PUT /api/registry/projects/:id
+POST /api/registry/projects/:id/upload-documents
+GET /api/registry/projects/:id/documents
+GET /api/registry/projects/:id/validation-status
+
+TOKENIZATION ENDPOINTS:
+POST /api/tokenization/request/:projectId
+GET /api/tokenization/status/:projectId
+GET /api/tokenization/my-tokens
+GET /api/tokens/:tokenId/details
+
+MARKETPLACE ENDPOINTS:
+GET /api/marketplace/listings
+GET /api/marketplace/listings/:id
+POST /api/marketplace/create-listing
+PUT /api/marketplace/listings/:id
+DELETE /api/marketplace/listings/:id
+POST /api/marketplace/purchase
+GET /api/marketplace/my-purchases
+GET /api/marketplace/my-sales
+
+EMISSIONS REPORTING ENDPOINTS:
+POST /api/emissions/submit-report
+GET /api/emissions/my-reports
+GET /api/emissions/reports/:id
+PUT /api/emissions/reports/:id
+GET /api/emissions/reports/:id/verification-status
+
+RETIREMENT ENDPOINTS:
+POST /api/retirement/request
+GET /api/retirement/my-requests
+GET /api/retirement/requests/:id
+PUT /api/retirement/requests/:id/cancel
+
+AUDIT ENDPOINTS:
+GET /api/audits/pending-assignments
+GET /api/audits/my-audits
+GET /api/audits/:id
+PUT /api/audits/:id/decision
+POST /api/audits/:id/request-corrections
+
+CERTIFICATE ENDPOINTS:
+GET /api/certificates/my-certificates
+GET /api/certificates/:id
+GET /api/certificates/:id/download
+
+ADMIN ENDPOINTS:
+GET /api/admin/pending-validations
+PUT /api/admin/validate-project/:id
+GET /api/admin/system-stats
+GET /api/admin/users
+PUT /api/admin/users/:id/verify
+
+USER VERIFICATION ENDPOINTS:
+POST /api/verification/submit-identity
+POST /api/verification/submit-business
+GET /api/verification/my-status
+GET /api/verification/requirements
+PUT /api/verification/resubmit/:verificationId
+
+VERIFICATION OFFICER ENDPOINTS:
+GET /api/verification-officer/pending-verifications
+GET /api/verification-officer/verification/:id
+PUT /api/verification-officer/verification/:id/decision
+POST /api/verification-officer/verification/:id/request-additional-docs
+GET /api/verification-officer/my-assignments
+
+DOCUMENT VERIFICATION ENDPOINTS:
+POST /api/documents/verify-authenticity
+GET /api/documents/:id/verification-status
+POST /api/documents/:id/flag-suspicious
+GET /api/documents/verification-logs/:documentId
+
+KYC/KYB INTEGRATION ENDPOINTS:
+POST /api/kyc/initiate-verification
+GET /api/kyc/verification-status/:referenceId
+POST /api/kyc/webhook/verification-complete
+GET /api/kyb/business-search/:registrationNumber
+
+========================================
+VERIFICATION WORKFLOW SPECIFICATIONS
+========================================
+
+USER VERIFICATION LEVELS:
+1. BASIC VERIFICATION:
+   - Email verification
+   - Phone number verification
+   - Basic identity document upload
+   - Automated document checks
+
+2. ENHANCED VERIFICATION:
+   - Government ID verification (passport/driver's license)
+   - Proof of address
+   - Biometric verification (liveness check)
+   - Third-party KYC provider validation
+
+3. PREMIUM VERIFICATION:
+   - Enhanced due diligence
+   - Business registration verification
+   - Financial background checks
+   - Regulatory compliance checks
+   - Manual review by verification officers
+
+DOCUMENT VERIFICATION PROCESS:
+1. Document Upload and Storage:
+   - Secure upload to IPFS
+   - Document integrity hash generation
+   - Metadata extraction and validation
+
+2. Automated Verification:
+   - Document authenticity checks
+   - OCR and data extraction
+   - Format and template validation
+   - Fraud detection algorithms
+
+3. Third-Party Validation:
+   - Integration with KYC/AML providers
+   - Government database checks
+   - Credit bureau verification
+   - Business registry validation
+
+4. Manual Review:
+   - Verification officer assignment
+   - Document analysis and validation
+   - Risk assessment and scoring
+   - Final approval/rejection decision
+
+FRAUD DETECTION MECHANISMS:
+- Document tampering detection
+- Duplicate submission prevention
+- Behavioral analysis patterns
+- IP and device fingerprinting
+- Velocity checks and limits
+- Watchlist and sanctions screening
+
+COMPLIANCE REQUIREMENTS:
+- AML (Anti-Money Laundering) compliance
+- KYC (Know Your Customer) standards
+- GDPR data protection compliance
+- Regional regulatory requirements
+- Audit trail maintenance
+- Data retention policies
+
+========================================
+OPENAPI SPECIFICATION STATUS
+========================================
+
+✅ COMPLETED: OpenAPI 3.0.3 specification created (openapi-spec.yaml)
+
+SPECIFICATION INCLUDES:
+- Authentication endpoints (register, login, logout)
+- User verification endpoints (KYC/KYB submission and status)
+- Registry project submission and management
+- Tokenization workflow endpoints
+- Marketplace browsing and purchasing
+- Comprehensive request/response schemas
+- Security definitions (JWT Bearer tokens)
+- Error handling specifications
+- Pagination support
+- Multi-environment server configurations
+
+REMAINING API ENDPOINTS TO ADD:
+- Emissions reporting endpoints
+- Retirement request and approval workflow
+- Auditor verification endpoints
+- Certificate management endpoints
+- Verification officer workflow endpoints
+- Document verification endpoints
+- Admin management endpoints
+
+========================================
+BUSINESS LOGIC IMPLEMENTATION STATUS
+========================================
+
+✅ COMPLETED: Comprehensive business logic specifications (business-logic.txt)
+
+BUSINESS LOGIC MODULES SPECIFIED:
+1. Registry Integration Logic (Verra/Gold Standard/Government APIs)
+2. User Verification Logic (KYC/KYB workflows with 3-tier verification)
+3. Tokenization Logic (ERC-20 smart contracts with registry metadata)
+4. Marketplace Logic (listing management, purchase transactions, price discovery)
+5. Emissions Reporting Logic (Scope 1/2/3 validation, activity data verification)
+6. Retirement Logic (eligibility verification, auditor assignment algorithms)
+7. Audit Workflow Logic (emissions verification, retirement approval processes)
+8. Certificate Generation Logic (digital signatures, blockchain references)
+9. Fraud Detection Algorithms (document tampering, behavioral analysis)
+10. Compliance Logic (AML/KYC, GDPR, regulatory reporting)
+
+IMPLEMENTATION PHASES DEFINED:
+- Phase 4A: Core Logic (Registry, Verification, Tokenization, Marketplace)
+- Phase 4B: Advanced Features (Emissions, Retirement, Audit, Certificates)
+- Phase 4C: Security & Compliance (Fraud Detection, AML/KYC, GDPR)
+- Phase 4D: Optimization (Performance, Scalability, Monitoring)
+
+TESTING STRATEGY OUTLINED:
+- Unit Testing for individual functions
+- Integration Testing for service interactions
+- End-to-End Testing for complete workflows
+- Security Testing for fraud prevention
+
+========================================
+COMPREHENSIVE TESTING STRATEGY STATUS
+========================================
+
+✅ COMPLETED: Comprehensive testing strategy specifications (testing-strategy.txt)
+
+TESTING FRAMEWORK IMPLEMENTED:
+- Jest + Supertest: Unit and API testing
+- Hardhat: Smart contract testing
+- Cypress: End-to-end user interface testing
+- Artillery: Load and performance testing
+- Docker: Containerized testing environments
+
+TESTING COVERAGE SPECIFICATIONS:
+1. Unit Testing: Registry validation, user verification, tokenization, emissions calculations
+2. Integration Testing: API endpoints, database transactions, blockchain interactions
+3. End-to-End Testing: Complete user journeys for all portal types
+4. Performance Testing: Load testing, stress testing, benchmark requirements
+5. Security Testing: Vulnerability assessment, penetration testing, fraud detection
+6. Smart Contract Testing: Token minting, retirement, security validations
+
+TESTING REQUIREMENTS DEFINED:
+- Unit Test Coverage: >90% for all critical business logic
+- API Response Times: <200ms for 95th percentile
+- Concurrent Users: 1000+ simultaneous users supported
+- Security Standards: OWASP Top 10 vulnerabilities tested
+- Browser Compatibility: Chrome, Firefox, Safari, Edge
+
+CI/CD PIPELINE SPECIFIED:
+- GitHub Actions workflow with automated testing
+- Multi-stage testing (unit → integration → e2e → security)
+- Performance benchmarking and reporting
+- Automated security scanning and dependency audits
+
+========================================
+INFRASTRUCTURE AND TECH STACK SETUP STATUS
+========================================
+
+✅ COMPLETED: Complete development environment setup (tech-stack-setup.txt)
+
+TECHNOLOGY STACK IMPLEMENTED:
+- NestJS: TypeScript backend framework with modular architecture
+- PostgreSQL + Prisma: Database with type-safe ORM and migrations
+- Redis: Caching and session management
+- Solidity + Hardhat: Smart contract development and testing
+- Ethereum Sepolia: Testnet blockchain integration
+- IPFS + Pinata: Decentralized file storage
+- SMTP + Nodemailer: Email notification system
+- Docker + Docker Compose: Containerized development environment
+
+PROJECT STRUCTURE DEFINED:
+- Modular NestJS architecture with 10+ feature modules
+- Complete Prisma schema with all database tables
+- Smart contract implementation (ERC-1155 Carbon Credit Token)
+- Docker containerization for development and production
+- Environment configuration with security best practices
+
+DEVELOPMENT ENVIRONMENT READY:
+- Docker Compose with PostgreSQL, Redis, and PgAdmin
+- Hardhat configuration for smart contract development
+- Complete package.json with all necessary scripts
+- Environment variables template with all integrations
+- Database migrations and seeding capabilities
+
+SMART CONTRACT FEATURES:
+- ERC-1155 multi-token standard for carbon credits
+- Role-based access control (MINTER_ROLE, BURNER_ROLE)
+- Credit retirement with permanent burning
+- Metadata linking to registry and IPFS
+- Pausable and reentrancy protection
+
+========================================
+NEXT STEPS
+========================================
+
+1. ✅ Create OpenAPI specification document (COMPLETED)
+2. ✅ Complete business logic specifications (COMPLETED)
+3. ✅ Comprehensive testing strategy (COMPLETED)
+4. ✅ Infrastructure and tech stack setup (COMPLETED)
+5. Execute initial project setup and environment configuration
+6. Implement core authentication and user management modules
+7. Develop registry integration and tokenization services
+8. Set up CI/CD pipeline with automated testing
+9. Deploy smart contracts to Sepolia testnet
+10. Integrate external services (KYC/AML, registries, IPFS)

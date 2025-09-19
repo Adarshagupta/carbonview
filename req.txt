@@ -1,0 +1,225 @@
+# Functional Requirements
+
+1. Company Portal
+   - **Project Registration**: 
+     - Form for project details (location, capacity, technology, etc.).
+     - Validation of input data.
+     - Secure storage of project information.
+     - Submission to the blockchain registry for evaluation.
+   - **Activity Data Submission**:
+     - Interface for uploading metered electricity generation data and supporting documents.
+     - Data validation and storage.
+     - Notification system for submission deadlines.
+     - Integration with IoT sensors and satellite-based MRV for accurate data collection.
+   - **Credit Issuance Request**:
+     - Workflow for requesting credit issuance.
+     - Uploading proofs and documents.
+     - Status tracking for requests.
+     - Issuance of carbon credits as tokens on the blockchain.
+   - **Carbon Emissions Calculation**:
+     - Implement the algorithm to calculate carbon emissions based on activity and production.
+     - Provide results for internal review before submission to auditors.
+
+2. Auditor Portal
+   - **Review Submission**:
+     - Interface to review submitted data and documents.
+     - Tools for data consistency checks and validation.
+     - Automated alerts for anomalies or missing data.
+     - Verification of carbon offset claims using blockchain records.
+   - **Request Corrections**:
+     - Mechanism to request additional information or corrections.
+     - Communication tools for interacting with project developers.
+   - **Approval**:
+     - Approve or reject credit issuance requests.
+     - Record of decision-making process.
+     - Ensure compliance with MRV standards and blockchain verification.
+   - **Carbon Emissions Verification**:
+     - Use the algorithm to verify the carbon emissions calculations submitted by companies.
+     - Ensure accuracy and compliance with standards.
+
+3. Marketplace Portal
+   - **Listing and Selling**:
+     - Interface for listing credits for sale.
+     - Browsing and purchasing interface for buyers.
+     - Search and filter options for credits.
+     - All transactions recorded on the blockchain for transparency.
+   - **Transaction Management**:
+     - Integration with payment systems.
+     - Smart contract execution for credit transfer.
+     - Transaction history and receipts.
+
+4. Buyer Dashboard
+   - **Credit Management**:
+     - View purchased credits and transaction history.
+     - Dashboard for credit status and usage.
+     - All credit transactions are blockchain-verified.
+   - **Retirement Request**:
+     - Form to request credit retirement.
+     - Generate retirement certificates.
+     - Track retirement status.
+
+5. NGO/Community/Coastal Panchayat Portal
+   - **Registration and Onboarding**:
+     - Streamlined registration process.
+     - Verification and compliance checks.
+     - Access to educational resources.
+     - Participation in blockchain-based projects for transparency.
+   - **Project Collaboration**:
+     - Interface to propose and collaborate on projects.
+     - Communication tools for partnership opportunities.
+
+6. Admin Portal (Optional)
+   - **User Management**:
+     - Manage user roles and access.
+     - Monitor user activity and compliance.
+   - **Project and Transaction Overview**:
+     - Reporting and analytics tools.
+     - System health and performance monitoring.
+
+# Non-Functional Requirements
+
+1. **Security**
+   - Data encryption for sensitive information.
+   - Secure authentication and authorization mechanisms.
+   - Regular security audits and updates.
+   - Blockchain ensures tamper-proof records.
+
+2. **Scalability**
+   - System should handle increasing numbers of users and transactions.
+   - Load balancing and distributed architecture.
+   - Scalability through IoT sensors and AI-driven carbon prediction.
+
+3. **Performance**
+   - Fast response times for user interactions.
+   - Efficient processing of data and transactions.
+   - Performance monitoring and optimization.
+
+4. **Usability**
+   - User-friendly interfaces for all portals.
+   - Accessibility features for diverse user groups.
+   - Consistent user experience across devices.
+
+5. **Compliance**
+   - Adherence to relevant carbon credit standards and regulations.
+   - Documentation and reporting for compliance verification.
+   - Compliance with blockchain-based MRV standards.
+
+6. **Reliability**
+   - High availability and uptime.
+   - Robust error handling and recovery mechanisms.
+   - Backup and disaster recovery plans.
+
+7. **Transparency and Traceability**
+   - All actions logged and traceable.
+   - Audit trails available for regulators and stakeholders.
+   - Clear documentation of processes and decisions.
+   - Blockchain provides a transparent and tamper-proof history of carbon credits.
+
+# Algorithm for Calculating Carbon Emissions
+
+## Define Inputs
+- **Activity Type**: The type of activity (e.g., electricity generation, transportation, manufacturing).
+- **Production Level**: The amount of production or activity (e.g., MWh of electricity, kilometers traveled, units produced).
+- **Emission Factor**: The emission factor for the specific activity, usually expressed in terms of CO₂ per unit of activity (e.g., tCO₂/MWh, tCO₂/km, tCO₂/unit).
+
+## Calculate Emissions
+- Use the formula:
+  
+  \[
+  \text{Emissions} = \text{Production Level} \times \text{Emission Factor}
+  \]
+  
+- This formula calculates the total emissions by multiplying the production level by the emission factor.
+
+## Adjust for Specific Conditions (if applicable)
+- Consider any specific conditions or adjustments that might affect emissions, such as efficiency improvements, renewable energy usage, or carbon capture technologies.
+
+## Output
+- Provide the total emissions in terms of CO₂ equivalent (e.g., tCO₂).
+
+## Example Implementation
+
+```python
+def calculate_carbon_emissions(activity_type, production_level, emission_factor):
+    """
+    Calculate carbon emissions based on activity type, production level, and emission factor.
+
+    :param activity_type: str, type of activity (e.g., 'electricity', 'transportation')
+    :param production_level: float, amount of production or activity (e.g., MWh, km)
+    :param emission_factor: float, emission factor for the activity (e.g., tCO2/MWh)
+    :return: float, total emissions in tCO2
+    """
+    # Calculate emissions
+    emissions = production_level * emission_factor
+    
+    # Return the total emissions
+    return emissions
+
+# Example usage
+activity_type = 'electricity'
+production_level = 175200  # MWh
+emission_factor = 0.9  # tCO2/MWh
+
+total_emissions = calculate_carbon_emissions(activity_type, production_level, emission_factor)
+print(f"Total Emissions: {total_emissions} tCO2")
+```
+
+## Considerations
+
+- **Data Accuracy**: Ensure that the emission factors and production levels are accurate and up-to-date.
+- **Scalability**: The algorithm should be scalable to handle large datasets and multiple activities.
+- **Flexibility**: Allow for adjustments and customizations based on specific project requirements or regulatory standards.
+
+# Blockchain-Based Blue Carbon Registry & MRV System
+
+## Overview
+- **Purpose**: To provide a secure, transparent, and scalable system for managing carbon credits, specifically focusing on Blue Carbon ecosystems like mangroves, seagrass, and wetlands.
+- **Technology Stack**:
+  - **Blockchain**: Using Stacks and Clarity for smart contracts.
+  - **Backend**: Node.js with Express for server-side applications.
+  - **Database**: MongoDB for managing data.
+  - **Storage**: IPFS/S3 for decentralized and secure storage solutions.
+  - **Frontend**: React/Next.js for user interfaces.
+
+## Key Features
+- **Fraud-Proof Mechanisms**: Ensures security and prevents double-counting of credits.
+- **Global Accessibility**: Accessible to users worldwide, promoting inclusivity.
+- **Transparency**: All transactions are recorded on the blockchain, providing a tamper-proof history.
+- **Compliance**: Adheres to MRV standards for accurate measurement and reporting.
+- **Marketplace**: A dedicated platform for trading carbon credits.
+
+## Process Flow
+
+1. **Project Submission**:
+   - Projects are submitted to the blockchain registry for evaluation.
+   - Includes details about the Blue Carbon ecosystem and expected carbon offset.
+
+2. **Verification**:
+   - Projects undergo a rigorous verification process to confirm carbon offset claims.
+   - Utilizes IoT sensors, satellite-based MRV, and AI-driven carbon prediction for accuracy.
+
+3. **Credits Issued**:
+   - Verified projects receive carbon credits issued as tokens on the blockchain.
+   - Each token represents a specific amount of CO₂ sequestered.
+
+4. **Marketplace**:
+   - Companies can buy and sell carbon credits on the marketplace.
+   - Promotes investment in carbon offset initiatives and economic growth in coastal communities.
+
+5. **Transparent Record**:
+   - All transactions and project details are recorded on the blockchain.
+   - Ensures a transparent and tamper-proof history of carbon credits.
+
+## Impact & Uniqueness
+
+- **Environmental Impact**: Supports ocean and coastal restoration, enhancing biodiversity and carbon sequestration.
+- **Economic Advantage**: Stimulates economic growth in coastal communities through sustainable practices.
+- **Social Empowerment**: Involves local communities in project management and benefits.
+- **Uniqueness**: Combines blockchain technology with decentralization for a trustworthy carbon credit trading system.
+
+## Future Scope
+- **Scalability**: Plans to integrate IoT sensors, satellite-based MRV, and AI-driven carbon prediction.
+- **Diverse Credit Types**: Introduction of various carbon credit types to support different environmental goals.
+- **Support for Net Zero Goals**: Aligns with India’s Net Zero Goals and the UN Sustainable Development Goals.
+
+This blockchain-based project ensures that all transactions and records are tamper-proof, leveraging the inherent security and transparency of blockchain technology.
