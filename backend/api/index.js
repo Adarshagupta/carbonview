@@ -86,10 +86,35 @@ async function createApp() {
 
 module.exports = async (req, res) => {
   try {
+    // Add timeout protection
+    const timeoutId = setTimeout(() => {
+      if (!res.headersSent) {
+        console.error('Request timeout in serverless handler');
+        res.status(504).json({ error: 'Request timeout' });
+      }
+    }, 25000); // 25 second timeout
+
     const { server } = await createApp();
-    return server(req, res);
+    clearTimeout(timeoutId);
+    
+    if (!res.headersSent) {
+      return server(req, res);
+    }
   } catch (error) {
     console.error('Error in serverless handler:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error stack:', error.stack);
+    console.error('Environment check:', {
+      NODE_ENV: process.env.NODE_ENV,
+      DATABASE_URL: process.env.DATABASE_URL ? 'Set' : 'Missing',
+      JWT_SECRET: process.env.JWT_SECRET ? 'Set' : 'Missing'
+    });
+    
+    if (!res.headersSent) {
+      res.status(500).json({ 
+        error: 'Internal server error',
+        message: error.message,
+        timestamp: new Date().toISOString()
+      });
+    }
   }
 };

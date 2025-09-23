@@ -5,7 +5,8 @@
       "src": "api/index.js",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": ["dist/**", "prisma/**", "package.json"]
+        "includeFiles": ["dist/**", "prisma/**", "package.json", "node_modules/@prisma/client/**"],
+        "maxLambdaSize": "50mb"
       }
     }
   ],
@@ -15,8 +16,13 @@
       "dest": "api/index.js"
     }
   ],
-  "installCommand": "npm install && npx prisma generate",
-  "buildCommand": "npm run build",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build && npx prisma generate",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30
+    }
+  },
   "env": {
     "NODE_ENV": "production"
   }
