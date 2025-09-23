@@ -16,7 +16,8 @@ import {
   Search, 
   Award,
   Menu,
-  X
+  X,
+  User
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 
@@ -54,9 +55,13 @@ export function Navigation() {
     
     switch (user.role) {
       case 'PROJECT_DEVELOPER':
-        return navigationItems.filter(item => 
-          ['Dashboard', 'Registry', 'Tokenization', 'Blockchain'].includes(item.name)
-        )
+        return [
+          { name: 'Dashboard', href: '/', icon: BarChart3 },
+          { name: 'My Projects', href: '/registry/my-projects', icon: FileText },
+          { name: 'Registry', href: '/registry', icon: FileText },
+          { name: 'Tokenization', href: '/tokenization', icon: Coins },
+          { name: 'Blockchain', href: '/blockchain', icon: Leaf },
+        ]
       case 'VERIFICATION_OFFICER':
         return navigationItems.filter(item => 
           ['Dashboard', 'Verification', 'Registry', 'Blockchain'].includes(item.name)
@@ -109,9 +114,15 @@ export function Navigation() {
             {isClient && isAuthenticated ? (
               <div className="flex items-center space-x-4">
                 <div className="hidden sm:block text-sm">
-                  <p className="font-medium">{user?.firstName} {user?.lastName}</p>
+                  <p className="font-medium">{user?.email}</p>
                   <p className="text-muted-foreground">{user?.role}</p>
                 </div>
+                <Link href="/profile">
+                  <Button variant="outline" size="sm">
+                    <User className="h-4 w-4 mr-2" />
+                    Profile
+                  </Button>
+                </Link>
                 <Button variant="outline" size="sm" onClick={logout}>
                   <LogOut className="h-4 w-4 mr-2" />
                   Logout

@@ -102,11 +102,15 @@ export default function RegistryPage() {
       ])
 
       if (projectsRes.status === 'fulfilled') {
-        setProjects(projectsRes.value.data?.projects || [])
+        console.log('Projects response:', projectsRes.value.data)
+        const projectsData = projectsRes.value.data?.projects || projectsRes.value.data?.data?.projects || []
+        setProjects(Array.isArray(projectsData) ? projectsData : [])
       }
 
       if (statsRes.status === 'fulfilled') {
-        setStats(statsRes.value.data || {
+        console.log('Stats response:', statsRes.value.data)
+        const statsData = statsRes.value.data?.data || statsRes.value.data
+        setStats(statsData || {
           totalProjects: 0,
           pendingProjects: 0,
           approvedProjects: 0,
@@ -124,9 +128,11 @@ export default function RegistryPage() {
   }
 
   const filteredProjects = projects.filter(project => {
-    const matchesSearch = project.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         project.methodology.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         project.country.toLowerCase().includes(searchTerm.toLowerCase())
+    if (!project) return false
+    
+    const matchesSearch = (project.name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+                         (project.methodology?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+                         (project.country?.toLowerCase() || '').includes(searchTerm.toLowerCase())
     const matchesStatus = statusFilter === 'all' || project.status === statusFilter
     return matchesSearch && matchesStatus
   })
@@ -356,26 +362,26 @@ export default function RegistryPage() {
               </TableHeader>
               <TableBody>
                 {filteredProjects.map((project) => (
-                  <TableRow key={project.id}>
-                    <TableCell className="font-medium">{project.name}</TableCell>
-                    <TableCell>{project.methodology}</TableCell>
+                  <TableRow key={project?.id || 'unknown'}>
+                    <TableCell className="font-medium">{project?.name || 'Unnamed Project'}</TableCell>
+                    <TableCell>{project?.methodology || 'N/A'}</TableCell>
                     <TableCell>
                       <div className="flex items-center">
                         <MapPin className="h-4 w-4 mr-1" />
-                        {project.country}
+                        {project?.country || 'N/A'}
                       </div>
                     </TableCell>
-                    <TableCell>{project.vintage}</TableCell>
-                    <TableCell>{(project.totalCredits || 0).toLocaleString()}</TableCell>
+                    <TableCell>{project?.vintage || 'N/A'}</TableCell>
+                    <TableCell>{(project?.totalCredits || 0).toLocaleString()}</TableCell>
                     <TableCell>
-                      <Badge className={getStatusColor(project.status)}>
-                        {project.status.replace('_', ' ')}
+                      <Badge className={getStatusColor(project?.status || 'UNKNOWN')}>
+                        {(project?.status || 'UNKNOWN').replace('_', ' ')}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center">
                         <Calendar className="h-4 w-4 mr-1" />
-                        {new Date(project.createdAt).toLocaleDateString()}
+                        {project?.createdAt ? new Date(project.createdAt).toLocaleDateString() : 'N/A'}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -388,7 +394,7 @@ export default function RegistryPage() {
                           </DialogTrigger>
                           <DialogContent className="max-w-2xl">
                             <DialogHeader>
-                              <DialogTitle>{project.name}</DialogTitle>
+                              <DialogTitle>{project?.name || 'Unnamed Project'}</DialogTitle>
                               <DialogDescription>
                                 Project Details
                               </DialogDescription>
@@ -396,36 +402,36 @@ export default function RegistryPage() {
                             <div className="space-y-4">
                               <div>
                                 <Label>Description</Label>
-                                <p className="text-sm text-muted-foreground">{project.description}</p>
+                                <p className="text-sm text-muted-foreground">{project?.description || 'No description available'}</p>
                               </div>
                               <div className="grid grid-cols-2 gap-4">
                                 <div>
                                   <Label>Methodology</Label>
-                                  <p className="text-sm">{project.methodology}</p>
+                                  <p className="text-sm">{project?.methodology || 'N/A'}</p>
                                 </div>
                                 <div>
                                   <Label>Country</Label>
-                                  <p className="text-sm">{project.country}</p>
+                                  <p className="text-sm">{project?.country || 'N/A'}</p>
                                 </div>
                                 <div>
                                   <Label>Vintage</Label>
-                                  <p className="text-sm">{project.vintage}</p>
+                                  <p className="text-sm">{project?.vintage || 'N/A'}</p>
                                 </div>
                                 <div>
                                   <Label>Total Credits</Label>
-                                  <p className="text-sm">{(project.totalCredits || 0).toLocaleString()}</p>
+                                  <p className="text-sm">{(project?.totalCredits || 0).toLocaleString()}</p>
                                 </div>
                               </div>
                             </div>
                           </DialogContent>
                         </Dialog>
 
-                        {user?.role === 'VERIFICATION_OFFICER' && project.status === 'SUBMITTED' && (
+                        {user?.role === 'VERIFICATION_OFFICER' && project?.status === 'SUBMITTED' && (
                           <>
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleApproveProject(project.id)}
+                              onClick={() => handleApproveProject(project?.id || '')}
                             >
                               <Check className="h-4 w-4" />
                             </Button>
@@ -455,7 +461,7 @@ export default function RegistryPage() {
                                   <AlertDialogAction
                                     onClick={() => {
                                       const reason = (document.getElementById('reject-reason') as HTMLTextAreaElement)?.value || 'No reason provided'
-                                      handleRejectProject(project.id, reason)
+                                      handleRejectProject(project?.id || '', reason)
                                     }}
                                   >
                                     Reject Project
@@ -466,7 +472,7 @@ export default function RegistryPage() {
                           </>
                         )}
 
-                        {user?.role === 'PROJECT_DEVELOPER' && project.submitterId === user.id && (
+                        {user?.role === 'PROJECT_DEVELOPER' && project?.submitterId === user.id && (
                           <>
                             <Button variant="ghost" size="sm">
                               <Edit className="h-4 w-4" />
@@ -487,7 +493,7 @@ export default function RegistryPage() {
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                                   <AlertDialogAction
-                                    onClick={() => handleDeleteProject(project.id)}
+                                    onClick={() => handleDeleteProject(project?.id || '')}
                                   >
                                     Delete Project
                                   </AlertDialogAction>

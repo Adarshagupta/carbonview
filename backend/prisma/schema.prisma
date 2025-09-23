@@ -1,0 +1,313 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id                    String   @id @default(uuid())
+  email                 String   @unique
+  passwordHash          String   @map("password_hash")
+  role                  String   @default("PROJECT_DEVELOPER")
+  walletAddress         String?  @map("wallet_address")
+  verificationStatus    String   @default("UNVERIFIED") @map("verification_status")
+  verificationLevel     String   @default("BASIC") @map("verification_level")
+  isActive              Boolean  @default(true) @map("is_active")
+  lastLoginAt           DateTime? @map("last_login_at")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+  
+  // Extended profile fields
+  companyName           String?  @map("company_name")
+  contactPerson         String?  @map("contact_person")
+  phoneNumber           String?  @map("phone_number")
+  address               String?
+  country               String?
+  website               String?
+  description           String?
+
+  // Reverse relations
+  assignedAudits        AuditRequest[] @relation("AuditAssignedAuditor")
+  
+  // Role-specific fields
+  certifications        String?  // JSON array of certifications
+  specializations       String?  // JSON array of specializations
+  auditExperience       Int?     @map("audit_experience")
+  projectsCompleted     Int?     @map("projects_completed")
+  creditsRetired        Int?     @map("credits_retired")
+  
+  // Verification documents
+  identityDocument      String?  @map("identity_document")
+  businessLicense       String?  @map("business_license")
+  taxCertificate        String?  @map("tax_certificate")
+  bankStatement         String?  @map("bank_statement")
+
+  // Relations
+  registryProjects      RegistryProject[]
+  tokenizationRequests  TokenizationRequest[]
+  tokenizedCredits      TokenizedCredit[]
+  marketplaceListingsAsSeller MarketplaceListing[] @relation("MarketplaceSeller")
+  marketplaceListingsAsBuyer  MarketplaceListing[] @relation("MarketplaceBuyer")
+  bids                  Bid[]
+  emissionsReports      EmissionsReport[]
+  auditRequests         AuditRequest[]
+  auditFindings         AuditFindings[]
+  certificatesAsIssuer  Certificate[] @relation("CertificateIssuer")
+  certificatesAsHolder  Certificate[] @relation("CertificateHolder")
+  retirementRequests    RetirementRequest[]
+
+  @@map("users")
+}
+
+model RegistryProject {
+  id                    String   @id @default(uuid())
+  projectId             String   @unique @map("project_id")
+  projectName           String   @map("project_name")
+  projectType           String   @map("project_type")
+  description           String
+  location              String
+  standard              String
+  methodology           String
+  totalCredits          Int      @map("total_credits")
+  issuedCredits         Int      @default(0) @map("issued_credits")
+  retiredCredits        Int      @default(0) @map("retired_credits")
+  availableCredits      Int      @default(0) @map("available_credits")
+  status                String   @default("ACTIVE")
+  verificationBody      String?  @map("verification_body")
+  verificationDate      DateTime? @map("verification_date")
+  expiryDate            DateTime? @map("expiry_date")
+  projectDeveloperId    String   @map("project_developer_id")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  projectDeveloper      User     @relation(fields: [projectDeveloperId], references: [id])
+  tokenizationRequests  TokenizationRequest[]
+  tokenizedCredits      TokenizedCredit[]
+  emissionsReports      EmissionsReport[]
+
+  @@map("registry_projects")
+}
+
+model TokenizationRequest {
+  id                          String   @id @default(uuid())
+  registryProjectId           String   @map("registry_project_id")
+  quantityToTokenize          Int      @map("quantity_to_tokenize")
+  registryCreditSerialNumbers String   @map("registry_credit_serial_numbers") // JSON array as string
+  recipientAddress            String   @map("recipient_address")
+  status                      String   @default("PENDING")
+  approvedBy                  String?  @map("approved_by")
+  rejectionReason             String?  @map("rejection_reason")
+  tokenId                     String?  @map("token_id")
+  mintTransactionHash         String?  @map("mint_transaction_hash")
+  metadataIpfsHash            String?  @map("metadata_ipfs_hash")
+  approvalNotes               String?  @map("approval_notes")
+  requesterId                 String   @map("requester_id")
+  createdAt                   DateTime @default(now()) @map("created_at")
+  updatedAt                   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  registryProject             RegistryProject @relation(fields: [registryProjectId], references: [id])
+  requester                   User            @relation(fields: [requesterId], references: [id])
+
+  @@map("tokenization_requests")
+}
+
+model TokenizedCredit {
+  id                    String   @id @default(uuid())
+  tokenId               String   @unique @map("token_id")
+  tokenContractAddress  String   @map("token_contract_address")
+  registryProjectId     String   @map("registry_project_id")
+  registryCreditSerialNumbers String @map("registry_credit_serial_numbers") // JSON array as string
+  tokenQuantity         Int      @map("token_quantity")
+  currentOwnerId        String   @map("current_owner_id")
+  status                String   @default("MINTED")
+  mintTransactionHash   String?  @map("mint_transaction_hash")
+  metadataIpfsHash      String?  @map("metadata_ipfs_hash")
+  mintDate              DateTime @default(now()) @map("mint_date")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  registryProject       RegistryProject @relation(fields: [registryProjectId], references: [id])
+  currentOwner          User            @relation(fields: [currentOwnerId], references: [id])
+  marketplaceListings   MarketplaceListing[]
+
+  @@map("tokenized_credits")
+}
+
+model MarketplaceListing {
+  id                    String   @id @default(uuid())
+  tokenizedCreditId     String   @map("tokenized_credit_id")
+  listingType           String   @map("listing_type") // FIXED_PRICE, AUCTION
+  pricePerCredit        Float?   @map("price_per_credit")
+  totalPrice            Float?   @map("total_price")
+  quantity              Int
+  minimumBid            Float?   @map("minimum_bid")
+  reservePrice          Float?   @map("reserve_price")
+  auctionEndTime       DateTime? @map("auction_end_time")
+  status                String   @default("ACTIVE")
+  sellerId              String   @map("seller_id")
+  buyerId               String?  @map("buyer_id")
+  purchaseTransactionHash String? @map("purchase_transaction_hash")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  tokenizedCredit       TokenizedCredit @relation(fields: [tokenizedCreditId], references: [id])
+  seller                User            @relation("MarketplaceSeller", fields: [sellerId], references: [id])
+  buyer                 User?           @relation("MarketplaceBuyer", fields: [buyerId], references: [id])
+  bids                  Bid[]
+
+  @@map("marketplace_listings")
+}
+
+model Bid {
+  id                    String   @id @default(uuid())
+  listingId             String   @map("listing_id")
+  bidderId              String   @map("bidder_id")
+  bidAmount             Float    @map("bid_amount")
+  status                String   @default("PENDING")
+  acceptedAt            DateTime? @map("accepted_at")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  listing               MarketplaceListing @relation(fields: [listingId], references: [id])
+  bidder                User               @relation(fields: [bidderId], references: [id])
+
+  @@map("bids")
+}
+
+model EmissionsReport {
+  id                    String   @id @default(uuid())
+  projectId             String   @map("project_id")
+  reportingPeriod       String   @map("reporting_period")
+  totalEmissions        Float    @map("total_emissions")
+  baselineEmissions     Float    @map("baseline_emissions")
+  projectEmissions      Float    @map("project_emissions")
+  emissionReductions    Float    @map("emission_reductions")
+  verificationStatus    String   @default("PENDING") @map("verification_status")
+  verifiedBy            String?  @map("verified_by")
+  verificationDate      DateTime? @map("verification_date")
+  reportData            String   @map("report_data") // JSON as string
+  reporterId            String   @map("reporter_id")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  registryProject       RegistryProject @relation(fields: [projectId], references: [id])
+  reporter              User            @relation(fields: [reporterId], references: [id])
+
+  @@map("emissions_reports")
+}
+
+model AuditRequest {
+  id                    String   @id @default(uuid())
+  entityId              String   @map("entity_id")
+  entityType            String   @map("entity_type")
+  auditType             String   @map("audit_type")
+  description           String
+  status                String   @default("PENDING")
+  assignedAuditorId     String?  @map("assigned_auditor_id")
+  requestedById         String   @map("requested_by_id")
+  findings              String?  // JSON as string
+  auditDate             DateTime? @map("audit_date")
+  completedAt           DateTime? @map("completed_at")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  requestedBy           User           @relation(fields: [requestedById], references: [id])
+  assignedAuditor       User?          @relation("AuditAssignedAuditor", fields: [assignedAuditorId], references: [id])
+  auditFindings        AuditFindings[]
+
+  @@map("audit_requests")
+}
+
+model Certificate {
+  id                    String   @id @default(uuid())
+  certificateNumber     String   @unique @map("certificate_number")
+  projectId             String   @map("project_id")
+  creditQuantity        Int      @map("credit_quantity")
+  creditSerialNumbers   String   @map("credit_serial_numbers") // JSON array as string
+  issueDate             DateTime @map("issue_date")
+  expiryDate            DateTime? @map("expiry_date")
+  status                String   @default("ACTIVE")
+  verificationHash      String?  @map("verification_hash")
+  issuerId              String   @map("issuer_id")
+  holderId              String   @map("holder_id")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  issuer                User     @relation("CertificateIssuer", fields: [issuerId], references: [id])
+  holder                User     @relation("CertificateHolder", fields: [holderId], references: [id])
+
+  @@map("certificates")
+}
+
+model RetirementRequest {
+  id                    String   @id @default(uuid())
+  certificateId         String   @map("certificate_id")
+  retirementQuantity    Int      @map("retirement_quantity")
+  retirementReason      String   @map("retirement_reason")
+  status                String   @default("PENDING")
+  assignedAuditorId     String?  @map("assigned_auditor_id")
+  requestedById         String   @map("requested_by_id")
+  auditorNotes          String?  @map("auditor_notes")
+  retirementDate        DateTime? @map("retirement_date")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  requestedBy           User     @relation(fields: [requestedById], references: [id])
+
+  @@map("retirement_requests")
+}
+
+model EmissionFactor {
+  id          String   @id @default(cuid())
+  factorName  String
+  factorValue Float
+  factorUnit  String
+  source      String
+  year        Int
+  country     String?
+  category    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("emission_factors")
+}
+
+model AuditFindings {
+  id                  String   @id @default(cuid())
+  auditId             String
+  auditorId           String
+  decision            String
+  overallScore        Float
+  executiveSummary    String
+  findings            String   // JSON string
+  criterionResults    String   // JSON string
+  approvalConditions  String?  // JSON string
+  requiredCorrections String?  // JSON string
+  recommendations     String?  // JSON string
+  additionalNotes     String?
+  supportingDocuments String?  // JSON string
+  submissionDate      DateTime @default(now())
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  // Relations
+  audit   AuditRequest @relation(fields: [auditId], references: [id])
+  auditor User         @relation(fields: [auditorId], references: [id])
+
+  @@map("audit_findings")
+}
