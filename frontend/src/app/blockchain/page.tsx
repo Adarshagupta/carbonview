@@ -141,7 +141,7 @@ export default function BlockchainPage() {
       } else {
         throw new Error(response.message || 'Test mint failed')
       }
-    } catch (error) {
+    } catch {
       setError('Failed to execute test mint')
     } finally {
       setIsTesting(false)
@@ -169,7 +169,7 @@ export default function BlockchainPage() {
       } else {
         throw new Error(response.message || 'Test burn failed')
       }
-    } catch (error) {
+    } catch {
       setError('Failed to execute test burn')
     } finally {
       setIsTesting(false)

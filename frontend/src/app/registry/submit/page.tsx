@@ -96,7 +96,6 @@ export default function RegistrySubmitPage() {
     register,
     handleSubmit,
     setValue,
-    watch,
     formState: { errors },
   } = useForm<ProjectForm>({
     resolver: zodResolver(projectSchema),
@@ -129,8 +128,9 @@ export default function RegistrySubmitPage() {
       } else {
         throw new Error(response.message || 'Failed to submit project')
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to submit project. Please try again.')
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to submit project. Please try again.'
+      setError(errorMessage)
     } finally {
       setIsSubmitting(false)
     }

@@ -66,7 +66,7 @@ export default function ProfilePage() {
       
       // Check if this is a "User not found" error (invalid token)
       if (error && typeof error === 'object' && 'response' in error) {
-        const axiosError = error as { response?: { status?: number, data?: any } }
+        const axiosError = error as { response?: { status?: number, data?: { message?: string } } }
         if (axiosError.response?.status === 404 && 
             axiosError.response?.data?.message === 'User not found') {
           
@@ -138,7 +138,7 @@ export default function ProfilePage() {
             </div>
             <h1 className="text-2xl font-bold text-gray-900 mt-4 mb-2">Session Invalid</h1>
             <p className="text-gray-600 mb-6">
-              Your authentication session is invalid. This usually happens when there's cached data from development.
+              Your authentication session is invalid. This usually happens when there&apos;s cached data from development.
             </p>
             
             <div className="space-y-4">
@@ -293,16 +293,16 @@ export default function ProfilePage() {
             <DocumentsTab profile={profile} isEditing={isEditing} onSave={handleSave} />
           )}
           {activeTab === 'role-specific' && profile?.role === 'PROJECT_DEVELOPER' && (
-            <ProjectDeveloperProfile profile={profile} isEditing={isEditing} onSave={handleSave} />
+            <ProjectDeveloperProfile profile={profile} isEditing={isEditing} onSave={(data: unknown) => handleSave(data as Partial<UserProfile>)} />
           )}
           {activeTab === 'role-specific' && profile?.role === 'AUDITOR' && (
-            <AuditorProfile profile={profile} isEditing={isEditing} onSave={handleSave} />
+            <AuditorProfile profile={profile} isEditing={isEditing} onSave={(data: unknown) => handleSave(data as Partial<UserProfile>)} />
           )}
           {activeTab === 'role-specific' && profile?.role === 'COMPANY_BUYER' && (
-            <CompanyBuyerProfile profile={profile} isEditing={isEditing} onSave={handleSave} />
+            <CompanyBuyerProfile profile={profile} isEditing={isEditing} onSave={(data: unknown) => handleSave(data as Partial<UserProfile>)} />
           )}
           {activeTab === 'role-specific' && profile?.role === 'VERIFICATION_OFFICER' && (
-            <VerificationOfficerProfile profile={profile} isEditing={isEditing} onSave={handleSave} />
+            <VerificationOfficerProfile profile={profile} isEditing={isEditing} onSave={(data: unknown) => handleSave(data as Partial<UserProfile>)} />
           )}
         </div>
       </div>
@@ -530,7 +530,7 @@ function VerificationTab({ profile, isEditing, onSave }: { profile: UserProfile 
 }
 
 // Documents Tab Component
-function DocumentsTab({ profile, isEditing, onSave }: { profile: UserProfile | null, isEditing: boolean, onSave: (data: Partial<UserProfile>) => void }) {
+function DocumentsTab({ profile, isEditing }: { profile: UserProfile | null, isEditing: boolean, onSave: (data: Partial<UserProfile>) => void }) {
   return (
     <div className="px-6 py-8">
       <h2 className="text-xl font-semibold text-gray-900 mb-6">Document Management</h2>

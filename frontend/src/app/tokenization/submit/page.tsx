@@ -11,10 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { 
   Coins, 
   ArrowLeft,
-  Upload,
   FileText,
   AlertCircle,
-  CheckCircle,
   Loader2
 } from 'lucide-react'
 import Link from 'next/link'
@@ -39,7 +37,7 @@ interface TokenizationForm {
   quantityToTokenize: number
   registryCreditSerialNumbers: string[]
   recipientAddress: string
-  metadata?: any
+  metadata?: Record<string, unknown>
 }
 
 export default function SubmitTokenizationPage() {

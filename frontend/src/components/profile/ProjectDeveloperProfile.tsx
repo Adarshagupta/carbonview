@@ -3,13 +3,13 @@
 import { useState } from 'react'
 
 interface ProjectDeveloperProfileProps {
-  profile: any
+  profile: unknown
   isEditing: boolean
-  onSave: (data: any) => void
+  onSave: (data: unknown) => void
 }
 
-export default function ProjectDeveloperProfile({ profile, isEditing, onSave }: ProjectDeveloperProfileProps) {
-  const [projects, setProjects] = useState([
+export default function ProjectDeveloperProfile({}: ProjectDeveloperProfileProps) {
+  const [projects] = useState([
     {
       id: '1',
       name: 'Solar Farm Project Alpha',

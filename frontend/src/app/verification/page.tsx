@@ -43,20 +43,15 @@ import {
   Shield, 
   Plus, 
   Search, 
-  Filter, 
-  Calendar, 
   CheckCircle,
   XCircle,
   Clock,
   Eye,
-  Edit,
   Trash2,
-  FileText,
-  MapPin,
-  Leaf,
   TrendingUp,
-  Users,
-  AlertTriangle
+  AlertTriangle,
+  Leaf,
+  Calendar
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -99,7 +94,6 @@ export default function VerificationPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [priorityFilter, setPriorityFilter] = useState<string>('all')
-  const [selectedRequest, setSelectedRequest] = useState<VerificationRequest | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -178,7 +172,7 @@ export default function VerificationPage() {
       setSuccess('Verification request approved successfully')
       setApprovalNotes('')
       fetchData()
-    } catch (error) {
+    } catch {
       setError('Failed to approve verification request')
     } finally {
       setIsSubmitting(false)
@@ -192,20 +186,20 @@ export default function VerificationPage() {
       setSuccess('Verification request rejected')
       setRejectionReason('')
       fetchData()
-    } catch (error) {
+    } catch {
       setError('Failed to reject verification request')
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  const handleCompleteRequest = async (requestId: string, completionData: any) => {
+  const handleCompleteRequest = async (requestId: string, completionData: { status: string; notes?: string }) => {
     setIsSubmitting(true)
     try {
       await apiService.completeVerificationRequest(requestId, completionData)
       setSuccess('Verification request completed successfully')
       fetchData()
-    } catch (error) {
+    } catch {
       setError('Failed to complete verification request')
     } finally {
       setIsSubmitting(false)
@@ -217,7 +211,7 @@ export default function VerificationPage() {
       await apiService.updateVerificationRequest(requestId, { status: 'CANCELLED' })
       setSuccess('Verification request cancelled')
       fetchData()
-    } catch (error) {
+    } catch {
       setError('Failed to cancel verification request')
     }
   }

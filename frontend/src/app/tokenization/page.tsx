@@ -8,15 +8,11 @@ import {
   Coins, 
   Plus, 
   Search, 
-  Filter, 
-  Calendar, 
-  Leaf, 
   TrendingUp,
-  DollarSign,
   Clock,
   CheckCircle,
-  AlertCircle,
-  Hash
+  Hash,
+  Calendar
 } from 'lucide-react'
 import Link from 'next/link'
 import { api, endpoints } from '@/lib/api'
@@ -45,7 +41,7 @@ interface TokenizationStats {
 }
 
 export default function TokenizationPage() {
-  const { user, isAuthenticated } = useAuthStore()
+  const { isAuthenticated } = useAuthStore()
   const [requests, setRequests] = useState<TokenizationRequest[]>([])
   const [stats, setStats] = useState<TokenizationStats | null>(null)
   const [isLoading, setIsLoading] = useState(true)

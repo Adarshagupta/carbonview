@@ -3,13 +3,13 @@
 import { useState } from 'react'
 
 interface CompanyBuyerProfileProps {
-  profile: any
+  profile: unknown
   isEditing: boolean
-  onSave: (data: any) => void
+  onSave: (data: unknown) => void
 }
 
-export default function CompanyBuyerProfile({ profile, isEditing, onSave }: CompanyBuyerProfileProps) {
-  const [purchases, setPurchases] = useState([
+export default function CompanyBuyerProfile({}: CompanyBuyerProfileProps) {
+  const [purchases] = useState([
     {
       id: '1',
       listingId: 'listing-123',
@@ -38,7 +38,7 @@ export default function CompanyBuyerProfile({ profile, isEditing, onSave }: Comp
     },
   ])
 
-  const [retirementRequests, setRetirementRequests] = useState([
+  const [retirementRequests] = useState([
     {
       id: '1',
       credits: 250,

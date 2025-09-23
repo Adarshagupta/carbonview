@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Loader2, ArrowLeft, Upload, FileText, Shield, Calendar } from 'lucide-react'
+import { Loader2, ArrowLeft, FileText, Upload } from 'lucide-react'
 import Link from 'next/link'
 
 const verificationSchema = z.object({
@@ -91,7 +91,6 @@ export default function VerificationSubmitPage() {
     register,
     handleSubmit,
     setValue,
-    watch,
     formState: { errors },
   } = useForm<VerificationForm>({
     resolver: zodResolver(verificationSchema),
@@ -125,8 +124,9 @@ export default function VerificationSubmitPage() {
       } else {
         throw new Error(response.message || 'Failed to submit verification request')
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to submit verification request. Please try again.')
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to submit verification request. Please try again.'
+      setError(errorMessage)
     } finally {
       setIsSubmitting(false)
     }

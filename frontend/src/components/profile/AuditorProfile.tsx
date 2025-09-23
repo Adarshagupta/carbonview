@@ -3,13 +3,13 @@
 import { useState } from 'react'
 
 interface AuditorProfileProps {
-  profile: any
+  profile: unknown
   isEditing: boolean
-  onSave: (data: any) => void
+  onSave: (data: unknown) => void
 }
 
 export default function AuditorProfile({ profile, isEditing, onSave }: AuditorProfileProps) {
-  const [auditAssignments, setAuditAssignments] = useState([
+  const [auditAssignments] = useState([
     {
       id: '1',
       type: 'PROJECT_VERIFICATION',
@@ -51,7 +51,7 @@ export default function AuditorProfile({ profile, isEditing, onSave }: AuditorPr
     },
   ])
 
-  const [certifications, setCertifications] = useState([
+  const [certifications] = useState([
     {
       id: '1',
       name: 'Verified Carbon Standard (VCS) Lead Auditor',

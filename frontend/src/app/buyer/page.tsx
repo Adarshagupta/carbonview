@@ -8,19 +8,11 @@ import { Input } from '@/components/ui/input'
 import { 
   ShoppingCart, 
   Search, 
-  Filter, 
-  Calendar, 
-  FileText, 
-  CheckCircle, 
   Clock,
-  User,
-  MapPin,
   Recycle,
-  TrendingUp,
   DollarSign,
   Award,
-  Coins,
-  Leaf
+  Coins
 } from 'lucide-react'
 import Link from 'next/link'
 import { api, endpoints } from '@/lib/api'
@@ -48,17 +40,6 @@ interface MarketplaceListing {
   createdAt: string
 }
 
-interface Purchase {
-  id: string
-  listingId: string
-  projectName: string
-  creditsPurchased: number
-  pricePerCredit: number
-  totalAmount: number
-  purchaseDate: string
-  status: 'COMPLETED' | 'PENDING' | 'FAILED'
-  sellerName: string
-}
 
 interface RetirementRequest {
   id: string
@@ -89,7 +70,6 @@ interface BuyerStats {
 export default function CompanyBuyerDashboard() {
   const { user, isAuthenticated } = useAuthStore()
   const [listings, setListings] = useState<MarketplaceListing[]>([])
-  const [purchases, setPurchases] = useState<Purchase[]>([])
   const [retirements, setRetirements] = useState<RetirementRequest[]>([])
   const [stats, setStats] = useState<BuyerStats | null>(null)
   const [isLoading, setIsLoading] = useState(true)

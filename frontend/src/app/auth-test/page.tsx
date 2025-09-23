@@ -26,11 +26,13 @@ export default function AuthTestPage() {
       const loginResponse = await apiService.login('test@example.com', 'testpassword')
       addResult(`Login test successful: ${JSON.stringify(loginResponse)}`)
       
-    } catch (error: any) {
-      addResult(`Error: ${error.message}`)
-      if (error.response) {
-        addResult(`Response status: ${error.response.status}`)
-        addResult(`Response data: ${JSON.stringify(error.response.data)}`)
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'
+      addResult(`Error: ${errorMessage}`)
+      if (error && typeof error === 'object' && 'response' in error) {
+        const responseError = error as { response: { status: number; data: unknown } }
+        addResult(`Response status: ${responseError.response.status}`)
+        addResult(`Response data: ${JSON.stringify(responseError.response.data)}`)
       }
     } finally {
       setIsLoading(false)

@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Loader2, ArrowLeft, Upload, FileText, DollarSign, Calendar } from 'lucide-react'
+import { Loader2, ArrowLeft, Upload, FileText } from 'lucide-react'
 import Link from 'next/link'
 
 const listingSchema = z.object({
@@ -73,7 +73,7 @@ const listingTypes = [
 
 export default function MarketplaceCreatePage() {
   const router = useRouter()
-  const { user, isAuthenticated } = useAuthStore()
+  const { isAuthenticated } = useAuthStore()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -101,16 +101,10 @@ export default function MarketplaceCreatePage() {
 
     try {
       const listingData = {
-        ...data,
-        sellerId: user?.id,
-        sellerName: `${user?.firstName} ${user?.lastName}`,
-        totalPrice: totalPrice,
-        status: 'ACTIVE',
-        documents: uploadedFiles.map(file => ({
-          name: file.name,
-          type: file.type,
-          size: file.size,
-        })),
+        projectId: data.projectName || 'default-project',
+        quantity: data.amount,
+        pricePerCredit: data.pricePerCredit,
+        description: data.description
       }
 
       const response = await apiService.createListing(listingData)
@@ -123,8 +117,9 @@ export default function MarketplaceCreatePage() {
       } else {
         throw new Error(response.message || 'Failed to create listing')
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to create listing. Please try again.')
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to create listing. Please try again.'
+      setError(errorMessage)
     } finally {
       setIsSubmitting(false)
     }

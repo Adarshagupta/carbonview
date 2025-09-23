@@ -13,6 +13,16 @@ const prisma_module_1 = require("./prisma/prisma.module");
 const auth_module_1 = require("./auth/auth.module");
 const users_module_1 = require("./users/users.module");
 const audits_module_1 = require("./audits/audits.module");
+const registry_module_1 = require("./registry/registry.module");
+const marketplace_module_1 = require("./marketplace/marketplace.module");
+const verification_module_1 = require("./verification/verification.module");
+const tokenization_module_1 = require("./tokenization/tokenization.module");
+const emissions_module_1 = require("./emissions/emissions.module");
+const retirement_module_1 = require("./retirement/retirement.module");
+const certificates_module_1 = require("./certificates/certificates.module");
+const blockchain_module_1 = require("./blockchain/blockchain.module");
+const storage_module_1 = require("./storage/storage.module");
+const notifications_module_1 = require("./notifications/notifications.module");
 const health_controller_1 = require("./health/health.controller");
 const registry_controller_1 = require("./registry/registry.controller");
 const marketplace_controller_1 = require("./marketplace/marketplace.controller");
@@ -51,6 +61,16 @@ exports.AppModule = AppModule = __decorate([
             auth_module_1.AuthModule,
             users_module_1.UsersModule,
             audits_module_1.AuditsModule,
+            registry_module_1.RegistryModule,
+            marketplace_module_1.MarketplaceModule,
+            verification_module_1.VerificationModule,
+            tokenization_module_1.TokenizationModule,
+            emissions_module_1.EmissionsModule,
+            retirement_module_1.RetirementModule,
+            certificates_module_1.CertificatesModule,
+            blockchain_module_1.BlockchainModule,
+            storage_module_1.StorageModule,
+            notifications_module_1.NotificationsModule,
         ],
         controllers: [
             health_controller_1.HealthController,

@@ -48,6 +48,9 @@ let RegistryService = class RegistryService {
         try {
             const [projects, totalCount] = await Promise.all([
                 this.prisma.registryProject.findMany({
+                    where: {
+                        projectDeveloperId: userId
+                    },
                     include: {
                         projectDeveloper: {
                             select: {
@@ -61,7 +64,11 @@ let RegistryService = class RegistryService {
                     skip: (page - 1) * limit,
                     take: limit,
                 }),
-                this.prisma.registryProject.count()
+                this.prisma.registryProject.count({
+                    where: {
+                        projectDeveloperId: userId
+                    }
+                })
             ]);
             return {
                 projects: projects.map(project => ({

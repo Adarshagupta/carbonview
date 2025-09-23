@@ -3,13 +3,13 @@
 import { useState } from 'react'
 
 interface VerificationOfficerProfileProps {
-  profile: any
+  profile: unknown
   isEditing: boolean
-  onSave: (data: any) => void
+  onSave: (data: unknown) => void
 }
 
 export default function VerificationOfficerProfile({ profile, isEditing, onSave }: VerificationOfficerProfileProps) {
-  const [verificationTasks, setVerificationTasks] = useState([
+  const [verificationTasks] = useState([
     {
       id: '1',
       type: 'USER_VERIFICATION',
@@ -48,7 +48,7 @@ export default function VerificationOfficerProfile({ profile, isEditing, onSave 
     },
   ])
 
-  const [recentDecisions, setRecentDecisions] = useState([
+  const [recentDecisions] = useState([
     {
       id: '1',
       entityName: 'Carbon Solutions Ltd.',

@@ -62,7 +62,7 @@ export class AuthFix {
 }
 
 // Auto-fix function that can be called from console
-(window as any).fixAuth = () => {
+(window as Record<string, unknown>).fixAuth = () => {
   AuthFix.fixAuthentication();
 };
 

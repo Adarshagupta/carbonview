@@ -24,11 +24,13 @@ export default function DebugPage() {
       const login = await apiService.login('test@example.com', 'testpass')
       addResult(`Login: ${JSON.stringify(login)}`)
       
-    } catch (error: any) {
-      addResult(`Error: ${error.message}`)
-      if (error.response) {
-        addResult(`Status: ${error.response.status}`)
-        addResult(`Data: ${JSON.stringify(error.response.data)}`)
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'
+      addResult(`Error: ${errorMessage}`)
+      if (error && typeof error === 'object' && 'response' in error) {
+        const responseError = error as { response: { status: number; data: unknown } }
+        addResult(`Status: ${responseError.response.status}`)
+        addResult(`Data: ${JSON.stringify(responseError.response.data)}`)
       }
     }
   }

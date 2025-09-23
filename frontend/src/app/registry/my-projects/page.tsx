@@ -94,7 +94,9 @@ export default function MyProjectsPage() {
         if (projectsResponse.data?.success) {
           const projectsData = projectsResponse.data.data?.projects || []
           // Map backend field names to frontend interface
-          const mappedProjects = projectsData.map((project: any) => ({
+          const mappedProjects = projectsData.map((project: unknown) => {
+            const proj = project as Record<string, any>
+            return {
             id: project.id,
             name: project.projectName || 'Unnamed Project',
             description: project.description || '',

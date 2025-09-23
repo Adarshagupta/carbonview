@@ -8,14 +8,12 @@ import {
   Recycle, 
   Plus, 
   Search, 
-  Filter, 
-  Calendar, 
-  Leaf, 
   TrendingUp,
   CheckCircle,
   Clock,
   Award,
-  FileText
+  FileText,
+  Calendar
 } from 'lucide-react'
 import Link from 'next/link'
 import { api, endpoints } from '@/lib/api'
@@ -45,7 +43,7 @@ interface RetirementStats {
 }
 
 export default function RetirementPage() {
-  const { user, isAuthenticated } = useAuthStore()
+  const { isAuthenticated } = useAuthStore()
   const [requests, setRequests] = useState<RetirementRequest[]>([])
   const [stats, setStats] = useState<RetirementStats | null>(null)
   const [isLoading, setIsLoading] = useState(true)

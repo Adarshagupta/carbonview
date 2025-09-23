@@ -45,7 +45,7 @@ export default function AuthFixer() {
               Authentication Error
             </h3>
             <div className="mt-2 text-sm text-red-700">
-              <p>Your session is invalid. This usually happens when there's cached authentication data from development.</p>
+              <p>Your session is invalid. This usually happens when there&apos;s cached authentication data from development.</p>
             </div>
             <div className="mt-4">
               <button

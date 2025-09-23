@@ -7,19 +7,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { 
   Search, 
-  Filter, 
   Calendar, 
   FileText, 
   CheckCircle, 
   XCircle, 
   Clock,
-  User,
-  MapPin,
   Recycle,
   AlertCircle,
   TrendingUp,
-  Shield,
-  Award
+  Shield
 } from 'lucide-react'
 import Link from 'next/link'
 import { api, endpoints } from '@/lib/api'

@@ -53,12 +53,10 @@ export default function EmissionsSubmitPage() {
     handleSubmit,
     formState: { errors },
     setValue,
-    watch,
   } = useForm<EmissionForm>({
     resolver: zodResolver(emissionSchema),
   })
 
-  const emissionType = watch('emissionType')
 
   const onSubmit = async (data: EmissionForm) => {
     setIsSubmitting(true)
@@ -66,24 +64,10 @@ export default function EmissionsSubmitPage() {
     try {
       // Transform form data to match backend API
       const reportData = {
-        reportingPeriodStart: data.measurementPeriodStart,
-        reportingPeriodEnd: data.measurementPeriodEnd,
-        scope1Emissions: emissionType === 'CO2' ? data.amount : 0,
-        scope2Emissions: 0,
-        scope3Emissions: 0,
-        totalEmissions: data.amount,
-        calculationMethodology: data.methodology,
-        activityData: [{
-          activityType: 'ELECTRICITY_CONSUMPTION',
-          scope: 'SCOPE_2',
-          quantity: data.amount,
-          unit: data.unit,
-          emissionFactor: 0.4,
-          emissionFactorUnit: 'kg CO2e/kWh',
-          calculatedEmissions: data.amount,
-          notes: data.description || ''
-        }],
-        supportingDocuments: uploadedFiles.map(file => file.name)
+        projectId: data.projectId || 'default-project',
+        period: `${data.measurementPeriodStart} to ${data.measurementPeriodEnd}`,
+        amount: data.amount,
+        methodology: data.methodology
       }
 
       console.log('Submitting emissions report:', reportData)
