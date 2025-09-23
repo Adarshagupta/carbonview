@@ -97,34 +97,36 @@ export default function MyProjectsPage() {
           const mappedProjects = projectsData.map((project: unknown) => {
             const proj = project as Record<string, any>
             return {
-            id: project.id,
-            name: project.projectName || 'Unnamed Project',
-            description: project.description || '',
-            projectType: project.projectType || 'OTHER',
-            methodology: project.methodology || '',
-            country: project.location?.country || '',
-            region: project.location?.state || '',
-            coordinates: {
-              latitude: project.location?.coordinates?.lat || 0,
-              longitude: project.location?.coordinates?.lng || 0
-            },
-            registry: project.standard || 'GOVERNMENT',
-            status: project.status || 'DRAFT',
-            creditsIssued: project.issuedCredits || 0,
-            creditsAvailable: project.availableCredits || 0,
-            creditsRetired: project.retiredCredits || 0,
-            pricePerCredit: 0, // This would need to be calculated or stored separately
-            totalValue: (project.availableCredits || 0) * 0, // This would need actual pricing
-            startDate: project.createdAt || '',
-            endDate: project.expiryDate || '',
-            verificationPeriod: '',
-            projectDocuments: [],
-            verificationDocuments: [],
-            createdAt: project.createdAt || '',
-            updatedAt: project.updatedAt || '',
-            submittedAt: project.createdAt,
-            approvedAt: project.status === 'APPROVED' ? project.updatedAt : undefined,
-            rejectionReason: project.status === 'REJECTED' ? 'Project rejected' : undefined
+              id: proj.id || '',
+              name: proj.projectName || 'Unnamed Project',
+              description: proj.description || '',
+              projectType: proj.projectType || 'OTHER',
+              methodology: proj.methodology || '',
+              country: proj.location?.country || '',
+              region: proj.location?.state || '',
+              coordinates: {
+                latitude: proj.location?.coordinates?.lat || 0,
+                longitude: proj.location?.coordinates?.lng || 0
+              },
+              registry: proj.standard || 'GOVERNMENT',
+              status: proj.status || 'DRAFT',
+              creditsIssued: proj.issuedCredits || 0,
+              creditsAvailable: proj.availableCredits || 0,
+              creditsRetired: proj.retiredCredits || 0,
+              pricePerCredit: 0,
+              totalValue: 0,
+              startDate: proj.createdAt || '',
+              endDate: proj.expiryDate || '',
+              verificationPeriod: '',
+              projectDocuments: [],
+              verificationDocuments: [],
+              auditReports: [],
+              createdAt: proj.createdAt || '',
+              updatedAt: proj.updatedAt || '',
+              submittedAt: proj.createdAt,
+              approvedAt: proj.status === 'APPROVED' ? proj.updatedAt : undefined,
+              rejectionReason: proj.status === 'REJECTED' ? 'Project rejected' : undefined
+            }
           }))
           setProjects(Array.isArray(mappedProjects) ? mappedProjects : [])
         }

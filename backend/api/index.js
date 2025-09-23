@@ -1,0 +1,95 @@
+const { NestFactory } = require('@nestjs/core');
+const { ValidationPipe } = require('@nestjs/common');
+const { SwaggerModule, DocumentBuilder } = require('@nestjs/swagger');
+const { ConfigService } = require('@nestjs/config');
+const helmet = require('helmet');
+const compression = require('compression');
+const express = require('express');
+
+const { AppModule } = require('../dist/app.module');
+
+let app;
+let server;
+
+async function createApp() {
+  if (!app) {
+    // Create Express app for serverless
+    const expressApp = express();
+    
+    app = await NestFactory.create(AppModule, expressApp, {
+      logger: ['error', 'warn', 'log'],
+    });
+    
+    const configService = app.get(ConfigService);
+
+    // Security middleware
+    app.use(helmet());
+    app.use(compression());
+
+    // Global pipes
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transformOptions: {
+          enableImplicitConversion: true,
+        },
+      }),
+    );
+
+    // CORS configuration
+    app.enableCors({
+      origin: configService.get('CORS_ORIGINS')?.split(',') || ['http://localhost:3001'],
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'Origin', 'Accept'],
+      preflightContinue: false,
+      optionsSuccessStatus: 204,
+    });
+
+    // API prefix
+    app.setGlobalPrefix(configService.get('API_PREFIX', 'api'));
+
+    // Swagger API documentation
+    if (configService.get('ENABLE_API_DOCS', 'true') === 'true') {
+      const config = new DocumentBuilder()
+        .setTitle('Carbon Credit Marketplace API')
+        .setDescription('Registry-based blockchain carbon credit marketplace API')
+        .setVersion('1.0.0')
+        .addBearerAuth()
+        .addTag('Authentication', 'User authentication and authorization')
+        .addTag('Users', 'User management and profiles')
+        .addTag('Verification', 'KYC/KYB verification processes')
+        .addTag('Registry', 'Registry project management')
+        .addTag('Tokenization', 'Blockchain tokenization services')
+        .addTag('Marketplace', 'Carbon credit marketplace operations')
+        .addTag('Emissions', 'Emissions reporting and validation')
+        .addTag('Retirement', 'Credit retirement workflows')
+        .addTag('Audits', 'Audit and verification processes')
+        .addTag('Certificates', 'Certificate generation and management')
+        .build();
+
+      const document = SwaggerModule.createDocument(app, config);
+      SwaggerModule.setup('api/docs', app, document, {
+        swaggerOptions: {
+          persistAuthorization: true,
+        },
+      });
+    }
+
+    await app.init();
+    server = app.getHttpAdapter().getInstance();
+  }
+  return { app, server };
+}
+
+module.exports = async (req, res) => {
+  try {
+    const { server } = await createApp();
+    return server(req, res);
+  } catch (error) {
+    console.error('Error in serverless handler:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
