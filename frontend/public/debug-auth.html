@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Authentication Debugger</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .error { background: #fee; border-color: #fcc; }
+        .success { background: #efe; border-color: #cfc; }
+        .warning { background: #fff3cd; border-color: #ffeaa7; }
+        button { background: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+        .danger { background: #dc3545; }
+        .danger:hover { background: #c82333; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+        .token-input { width: 100%; padding: 8px; margin: 5px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Authentication Debugger</h1>
+        <p>This tool helps diagnose authentication issues in your Carbon Credit Marketplace app.</p>
+        
+        <div class="section">
+            <h2>1. Current Authentication Status</h2>
+            <div id="auth-status">Checking...</div>
+        </div>
+        
+        <div class="section">
+            <h2>2. JWT Token Analysis</h2>
+            <div id="token-analysis">Checking...</div>
+        </div>
+        
+        <div class="section">
+            <h2>3. Manual Token Decoder</h2>
+            <p>Paste your JWT token here to decode it:</p>
+            <textarea id="manual-token" class="token-input" rows="3" placeholder="Paste JWT token here..."></textarea>
+            <button onclick="decodeManualToken()">Decode Token</button>
+            <div id="manual-decode-result"></div>
+        </div>
+        
+        <div class="section">
+            <h2>4. Quick Fixes</h2>
+            <button onclick="clearAuthStorage()">Clear Authentication Cache</button>
+            <button onclick="clearAllStorage()" class="danger">Clear All Browser Storage</button>
+            <button onclick="testApiConnection()">Test API Connection</button>
+            <div id="fix-result"></div>
+        </div>
+        
+        <div class="section">
+            <h2>5. Database Users (for reference)</h2>
+            <div id="db-users">Loading...</div>
+        </div>
+    </div>
+
+    <script>
+        // Base64 URL decode function
+        function base64UrlDecode(str) {
+            str += new Array(5 - str.length % 4).join('=');
+            return atob(str.replace(/\-/g, '+').replace(/_/g, '/'));
+        }
+        
+        // Decode JWT token
+        function decodeJWT(token) {
+            try {
+                const parts = token.split('.');
+                if (parts.length !== 3) {
+                    throw new Error('Invalid JWT format');
+                }
+                
+                const header = JSON.parse(base64UrlDecode(parts[0]));
+                const payload = JSON.parse(base64UrlDecode(parts[1]));
+                
+                return {
+                    header,
+                    payload,
+                    isExpired: payload.exp ? Date.now() / 1000 > payload.exp : false
+                };
+            } catch (error) {
+                return { error: error.message };
+            }
+        }
+        
+        // Check current authentication status
+        function checkAuthStatus() {
+            const authStorage = localStorage.getItem('auth-storage');
+            const statusDiv = document.getElementById('auth-status');
+            
+            if (!authStorage) {
+                statusDiv.innerHTML = '<div class="error">❌ No authentication data found in localStorage</div>';
+                return null;
+            }
+            
+            try {
+                const authData = JSON.parse(authStorage);
+                statusDiv.innerHTML = `
+                    <div class="success">✅ Authentication data found</div>
+                    <pre>${JSON.stringify(authData, null, 2)}</pre>
+                `;
+                return authData;
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="error">❌ Invalid authentication data: ${error.message}</div>`;
+                return null;
+            }
+        }
+        
+        // Analyze JWT token
+        function analyzeToken() {
+            const authData = checkAuthStatus();
+            const analysisDiv = document.getElementById('token-analysis');
+            
+            if (!authData || !authData.state || !authData.state.token) {
+                analysisDiv.innerHTML = '<div class="error">❌ No JWT token found</div>';
+                return;
+            }
+            
+            const token = authData.state.token;
+            const decoded = decodeJWT(token);
+            
+            if (decoded.error) {
+                analysisDiv.innerHTML = `<div class="error">❌ Token decode error: ${decoded.error}</div>`;
+                return;
+            }
+            
+            const isValid = !decoded.isExpired;
+            const statusClass = isValid ? 'success' : 'warning';
+            const statusIcon = isValid ? '✅' : '⚠️';
+            
+            analysisDiv.innerHTML = `
+                <div class="${statusClass}">${statusIcon} JWT Token Analysis</div>
+                <h4>Header:</h4>
+                <pre>${JSON.stringify(decoded.header, null, 2)}</pre>
+                <h4>Payload:</h4>
+                <pre>${JSON.stringify(decoded.payload, null, 2)}</pre>
+                <h4>Status:</h4>
+                <ul>
+                    <li>User ID: <strong>${decoded.payload.sub}</strong></li>
+                    <li>Email: <strong>${decoded.payload.email}</strong></li>
+                    <li>Role: <strong>${decoded.payload.role}</strong></li>
+                    <li>Issued: ${new Date(decoded.payload.iat * 1000).toLocaleString()}</li>
+                    <li>Expires: ${new Date(decoded.payload.exp * 1000).toLocaleString()}</li>
+                    <li>Is Expired: <strong>${decoded.isExpired ? 'YES' : 'NO'}</strong></li>
+                </ul>
+            `;
+        }
+        
+        // Decode manual token
+        function decodeManualToken() {
+            const token = document.getElementById('manual-token').value.trim();
+            const resultDiv = document.getElementById('manual-decode-result');
+            
+            if (!token) {
+                resultDiv.innerHTML = '<div class="warning">Please paste a JWT token</div>';
+                return;
+            }
+            
+            const decoded = decodeJWT(token);
+            
+            if (decoded.error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${decoded.error}</div>`;
+                return;
+            }
+            
+            resultDiv.innerHTML = `
+                <div class="success">✅ Token decoded successfully</div>
+                <h4>Payload:</h4>
+                <pre>${JSON.stringify(decoded.payload, null, 2)}</pre>
+                <p><strong>User ID to check:</strong> ${decoded.payload.sub}</p>
+            `;
+        }
+        
+        // Clear authentication storage
+        function clearAuthStorage() {
+            localStorage.removeItem('auth-storage');
+            sessionStorage.clear();
+            document.getElementById('fix-result').innerHTML = '<div class="success">✅ Authentication cache cleared</div>';
+            setTimeout(() => {
+                checkAuthStatus();
+                analyzeToken();
+            }, 500);
+        }
+        
+        // Clear all storage
+        function clearAllStorage() {
+            localStorage.clear();
+            sessionStorage.clear();
+            document.getElementById('fix-result').innerHTML = '<div class="success">✅ All browser storage cleared</div>';
+            setTimeout(() => {
+                checkAuthStatus();
+                analyzeToken();
+            }, 500);
+        }
+        
+        // Test API connection
+        function testApiConnection() {
+            fetch('http://localhost:3000/api/health')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('fix-result').innerHTML = `
+                        <div class="success">✅ API connection successful</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                })
+                .catch(error => {
+                    document.getElementById('fix-result').innerHTML = `
+                        <div class="error">❌ API connection failed: ${error.message}</div>
+                    `;
+                });
+        }
+        
+        // Load database users
+        function loadDbUsers() {
+            fetch('http://localhost:3000/api/users')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.data && data.data.users) {
+                        const users = data.data.users;
+                        let html = '<div class="success">✅ Found ' + users.length + ' users in database:</div><ul>';
+                        users.forEach(user => {
+                            html += `<li><strong>${user.id}</strong> - ${user.email} (${user.role})</li>`;
+                        });
+                        html += '</ul>';
+                        document.getElementById('db-users').innerHTML = html;
+                    } else {
+                        document.getElementById('db-users').innerHTML = '<div class="warning">⚠️ Could not load users (may require authentication)</div>';
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('db-users').innerHTML = `<div class="error">❌ Error loading users: ${error.message}</div>`;
+                });
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthStatus();
+            analyzeToken();
+            loadDbUsers();
+        });
+    </script>
+</body>
+</html>

@@ -67,7 +67,7 @@ export default function LoginPage() {
         console.log('Calling login function...')
       }
       
-      await login(data.email, data.password)
+      await login(data.email.trim().toLowerCase(), data.password)
       
       if (process.env.NODE_ENV === 'development') {
         console.log('Login successful, redirecting...')
