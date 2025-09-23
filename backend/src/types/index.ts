@@ -1,0 +1,45 @@
+// Enum definitions for the application
+export enum UserRole {
+  PROJECT_DEVELOPER = 'PROJECT_DEVELOPER',
+  COMPANY_BUYER = 'COMPANY_BUYER',
+  AUDITOR = 'AUDITOR',
+  PLATFORM_ADMIN = 'PLATFORM_ADMIN',
+  VERIFICATION_OFFICER = 'VERIFICATION_OFFICER',
+}
+
+export enum VerificationStatus {
+  UNVERIFIED = 'UNVERIFIED',
+  PENDING = 'PENDING',
+  VERIFIED = 'VERIFIED',
+  REJECTED = 'REJECTED',
+  SUSPENDED = 'SUSPENDED',
+}
+
+export enum VerificationLevel {
+  BASIC = 'BASIC',
+  ENHANCED = 'ENHANCED',
+  PREMIUM = 'PREMIUM',
+}
+
+export enum ProjectType {
+  SOLAR = 'SOLAR',
+  WIND = 'WIND',
+  FOREST = 'FOREST',
+  MANGROVE = 'MANGROVE',
+  BIOMASS = 'BIOMASS',
+  HYDRO = 'HYDRO',
+  GEOTHERMAL = 'GEOTHERMAL',
+}
+
+export enum RegistryType {
+  VERRA = 'VERRA',
+  GOLD_STANDARD = 'GOLD_STANDARD',
+  GOVERNMENT = 'GOVERNMENT',
+  OTHER = 'OTHER',
+}
+
+export enum ValidationStatus {
+  PENDING = 'PENDING',
+  VALIDATED = 'VALIDATED',
+  REJECTED = 'REJECTED',
+}
