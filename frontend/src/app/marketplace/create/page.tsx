@@ -204,7 +204,7 @@ export default function MarketplaceCreatePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="methodology">Methodology *</Label>
-                <Select onValueChange={(value) => setValue('methodology', value)}>
+                <Select value={watch('methodology')} onValueChange={(value) => setValue('methodology', value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select methodology" />
                   </SelectTrigger>
@@ -223,7 +223,7 @@ export default function MarketplaceCreatePage() {
 
               <div className="space-y-2">
                 <Label htmlFor="country">Country *</Label>
-                <Select onValueChange={(value) => setValue('country', value)}>
+                <Select value={watch('country')} onValueChange={(value) => setValue('country', value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select country" />
                   </SelectTrigger>
@@ -320,7 +320,7 @@ export default function MarketplaceCreatePage() {
           <CardContent className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="listingType">Listing Type *</Label>
-              <Select onValueChange={(value) => setValue('listingType', value)}>
+              <Select value={watch('listingType')} onValueChange={(value) => setValue('listingType', value)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select listing type" />
                 </SelectTrigger>

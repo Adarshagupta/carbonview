@@ -91,6 +91,7 @@ export default function VerificationSubmitPage() {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<VerificationForm>({
     resolver: zodResolver(verificationSchema),
@@ -211,7 +212,7 @@ export default function VerificationSubmitPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="methodology">Methodology *</Label>
-                <Select onValueChange={(value) => setValue('methodology', value)}>
+                <Select value={watch('methodology')} onValueChange={(value) => setValue('methodology', value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select methodology" />
                   </SelectTrigger>
@@ -230,7 +231,7 @@ export default function VerificationSubmitPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="country">Country *</Label>
-                <Select onValueChange={(value) => setValue('country', value)}>
+                <Select value={watch('country')} onValueChange={(value) => setValue('country', value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select country" />
                   </SelectTrigger>
@@ -291,7 +292,7 @@ export default function VerificationSubmitPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="requestType">Request Type *</Label>
-                <Select onValueChange={(value) => setValue('requestType', value)}>
+                <Select value={watch('requestType')} onValueChange={(value) => setValue('requestType', value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select request type" />
                   </SelectTrigger>
@@ -310,7 +311,7 @@ export default function VerificationSubmitPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="priority">Priority *</Label>
-                <Select onValueChange={(value) => setValue('priority', value)}>
+                <Select value={watch('priority')} onValueChange={(value) => setValue('priority', value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select priority" />
                   </SelectTrigger>

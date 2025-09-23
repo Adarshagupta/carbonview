@@ -96,6 +96,7 @@ export default function RegistrySubmitPage() {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<ProjectForm>({
     resolver: zodResolver(projectSchema),
@@ -202,7 +203,7 @@ export default function RegistrySubmitPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="projectType">Project Type *</Label>
-                <Select onValueChange={(value) => setValue('projectType', value)}>
+                <Select value={watch('projectType')} onValueChange={(value) => setValue('projectType', value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select project type" />
                   </SelectTrigger>
@@ -236,7 +237,7 @@ export default function RegistrySubmitPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="methodology">Methodology *</Label>
-                <Select onValueChange={(value) => setValue('methodology', value)}>
+                <Select value={watch('methodology')} onValueChange={(value) => setValue('methodology', value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select methodology" />
                   </SelectTrigger>
@@ -255,7 +256,7 @@ export default function RegistrySubmitPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="country">Country *</Label>
-                <Select onValueChange={(value) => setValue('country', value)}>
+                <Select value={watch('country')} onValueChange={(value) => setValue('country', value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select country" />
                   </SelectTrigger>
