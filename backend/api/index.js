@@ -6,13 +6,43 @@ const helmet = require('helmet');
 const compression = require('compression');
 const express = require('express');
 
-const { AppModule } = require('../dist/app.module');
+// Try multiple paths for the compiled module
+let AppModule;
+try {
+  AppModule = require('../dist/app.module').AppModule;
+} catch (error) {
+  try {
+    AppModule = require('./dist/app.module').AppModule;
+  } catch (error2) {
+    try {
+      AppModule = require('/var/task/dist/app.module').AppModule;
+    } catch (error3) {
+      console.error('Failed to load AppModule from any path:', {
+        error1: error.message,
+        error2: error2.message,
+        error3: error3.message,
+        __dirname,
+        cwd: process.cwd()
+      });
+      throw new Error('Could not load AppModule');
+    }
+  }
+}
 
 let app;
 let server;
 
 async function createApp() {
   if (!app) {
+    console.log('Creating new NestJS app instance...');
+    console.log('Environment check:', {
+      NODE_ENV: process.env.NODE_ENV,
+      DATABASE_URL: process.env.DATABASE_URL ? 'Set' : 'Missing',
+      JWT_SECRET: process.env.JWT_SECRET ? 'Set' : 'Missing',
+      __dirname,
+      cwd: process.cwd()
+    });
+    
     // Create Express app for serverless
     const expressApp = express();
     
@@ -80,6 +110,7 @@ async function createApp() {
 
     await app.init();
     server = app.getHttpAdapter().getInstance();
+    console.log('NestJS app initialized successfully');
   }
   return { app, server };
 }
