@@ -5,7 +5,7 @@
 
 <head>
   <meta charset="utf-8" />
-  <title>CarbonView</title>
+  <title>CarbonX</title>
   <meta content="CarbonX - Carbon Exchange Platform" property="og:title" />
   <meta content="CarbonX - Carbon Exchange Platform" property="twitter:title" />
   <meta content="width=device-width, initial-scale=1" name="viewport" />
@@ -56,6 +56,16 @@
       align-items: center;
       text-decoration: none;
     }
+    
+    /* Hide dropdown arrow for Home */
+    .dropdown-toggle-arrow-home {
+      display: none !important;
+    }
+    
+    /* Hide Pages dropdown */
+    .menu-dropdown-wrapper.w-dropdown {
+      display: none !important;
+    }
   </style>
 </head>
 
@@ -64,14 +74,13 @@
     <div data-w-id="af793d6a-d648-1e5e-1794-cab96a20c111" data-animation="default" data-collapse="medium"
       data-duration="400" data-easing="ease" data-easing2="ease" role="banner" class="navbar w-nav">
       <div class="container">
-        <div class="navbar-content"><a href="/" class="navbar-logo w-nav-brand"><img
-              src="https://cdn.prod.website-files.com/686615b36b71a296c4649489/686675ba97fa82357a9b5440_CarbonX%20Logo.svg"
-              loading="lazy" alt="" class="navbar-logo-image" /><span class="navbar-brand-text"><img src="./assets/carbonX-logo-removebg.png" ></span></a>
+        <div class="navbar-content"><a href="./index.html" class="navbar-logo w-nav-brand"><img
+              src="https://carbonview.vercel.app/assets/carbonX-logo-removebg.png"
+              loading="lazy" alt="" class="navbar-logo-image" /><span class="navbar-brand-text">CarbonX</span></a>
           <nav role="navigation" class="nav-menu inside-box-shadows nav-menu-wrap w-nav-menu">
-            <div data-delay="0" data-hover="true" data-w-id="8d8ca53c-2233-5de3-82ef-7e8d9d295b44"
-              class="menu-dropdown-wrapper-home w-dropdown">
+            <a href="./index.html" class="nav-link w-nav-link">
               <div class="dropdown-toggle-homes w-dropdown-toggle">
-                <div class="dropdown-toggle-text-block">Home</div>
+                Home
                 <div class="dropdown-toggle-arrow-home"></div>
               </div>
               <nav class="dropdown-column-wrapper-home homes-page w-dropdown-list">
@@ -94,8 +103,8 @@
                     alt="" class="dropdown-line bottom-right" />
                 </div>
               </nav>
-            </div><a href="/template-pages/features" class="nav-link w-nav-link">Features</a><a
-              href="/template-pages/about" class="nav-link w-nav-link">About Us</a><a href="/template-pages/tokens"
+            </a><a href="./features" class="nav-link w-nav-link">Features</a><a
+              href="./aboutus" class="nav-link w-nav-link">About Us</a><a href="./token"
               class="nav-link w-nav-link">Tokens</a>
             <div data-delay="0" data-hover="true" data-w-id="f2e478d9-b23a-fc67-be43-d7af0b2f931e"
               class="menu-dropdown-wrapper w-dropdown">
