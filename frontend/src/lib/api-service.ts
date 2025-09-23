@@ -272,7 +272,7 @@ export const apiService = {
   },
 
   async getProfile() {
-    const response = await api.get(endpoints.auth.profile)
+    const response = await api.get(endpoints.users.profile)
     return response.data
   },
 

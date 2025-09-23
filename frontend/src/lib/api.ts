@@ -71,6 +71,17 @@ api.interceptors.response.use(
       }
       // For login/register pages, just pass the error through to be handled by the component
     }
+
+    // Handle "User not found" (stale/invalid token mapping to deleted user)
+    if (error.response?.status === 404 && 
+        error.response?.data?.message === 'User not found' &&
+        error.config?.url?.includes('/users/profile')) {
+      try {
+        localStorage.removeItem('auth-storage')
+        console.log('🔧 Detected invalid user token - cleared auth cache')
+      } catch {}
+      // Let the page re-render unauthenticated; no redirect
+    }
     
     return Promise.reject(error)
   }
