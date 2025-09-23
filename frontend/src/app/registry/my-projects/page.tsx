@@ -127,7 +127,7 @@ export default function MyProjectsPage() {
               approvedAt: proj.status === 'APPROVED' ? proj.updatedAt : undefined,
               rejectionReason: proj.status === 'REJECTED' ? 'Project rejected' : undefined
             }
-          }))
+          })
           setProjects(Array.isArray(mappedProjects) ? mappedProjects : [])
         }
 
