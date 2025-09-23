@@ -54,6 +54,27 @@ let UsersController = class UsersController {
             data: stats,
         };
     }
+    async getProfile(req) {
+        try {
+            const user = await this.usersService.findById(req.user.id);
+            return {
+                success: true,
+                data: user,
+            };
+        }
+        catch (error) {
+            if (error instanceof common_1.NotFoundException && req.user?.email) {
+                const byEmail = await this.usersService.findByEmail(req.user.email);
+                if (byEmail) {
+                    return {
+                        success: true,
+                        data: byEmail,
+                    };
+                }
+            }
+            throw error;
+        }
+    }
     async findOne(id) {
         const user = await this.usersService.findById(id);
         const { passwordHash, ...userData } = user;
@@ -104,27 +125,6 @@ let UsersController = class UsersController {
             message: 'User activated successfully',
             data: user,
         };
-    }
-    async getProfile(req) {
-        try {
-            const user = await this.usersService.findById(req.user.id);
-            return {
-                success: true,
-                data: user,
-            };
-        }
-        catch (error) {
-            if (error instanceof common_1.NotFoundException && req.user?.email) {
-                const byEmail = await this.usersService.findByEmail(req.user.email);
-                if (byEmail) {
-                    return {
-                        success: true,
-                        data: byEmail,
-                    };
-                }
-            }
-            throw error;
-        }
     }
     async updateProfile(req, updateData) {
         const user = await this.usersService.updateProfile(req.user.id, updateData);
@@ -298,6 +298,53 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], UsersController.prototype, "getUserStats", null);
 __decorate([
+    (0, common_1.Get)('profile'),
+    (0, swagger_1.ApiOperation)({
+        summary: 'Get current user profile',
+        description: 'Get the profile information of the currently authenticated user',
+    }),
+    (0, swagger_1.ApiResponse)({
+        status: common_1.HttpStatus.OK,
+        description: 'Profile retrieved successfully',
+        schema: {
+            type: 'object',
+            properties: {
+                success: { type: 'boolean', example: true },
+                data: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string' },
+                        email: { type: 'string' },
+                        role: { type: 'string' },
+                        walletAddress: { type: 'string' },
+                        verificationStatus: { type: 'string' },
+                        verificationLevel: { type: 'string' },
+                        isActive: { type: 'boolean' },
+                        companyName: { type: 'string' },
+                        contactPerson: { type: 'string' },
+                        phoneNumber: { type: 'string' },
+                        address: { type: 'string' },
+                        country: { type: 'string' },
+                        website: { type: 'string' },
+                        description: { type: 'string' },
+                        certifications: { type: 'array', items: { type: 'string' } },
+                        specializations: { type: 'array', items: { type: 'string' } },
+                        auditExperience: { type: 'number' },
+                        projectsCompleted: { type: 'number' },
+                        creditsRetired: { type: 'number' },
+                        createdAt: { type: 'string', format: 'date-time' },
+                        updatedAt: { type: 'string', format: 'date-time' },
+                    },
+                },
+            },
+        },
+    }),
+    __param(0, (0, common_1.Request)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], UsersController.prototype, "getProfile", null);
+__decorate([
     (0, common_1.Get)(':id'),
     (0, swagger_1.ApiOperation)({
         summary: 'Get user by ID',
@@ -452,53 +499,6 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], UsersController.prototype, "activate", null);
-__decorate([
-    (0, common_1.Get)('profile'),
-    (0, swagger_1.ApiOperation)({
-        summary: 'Get current user profile',
-        description: 'Get the profile information of the currently authenticated user',
-    }),
-    (0, swagger_1.ApiResponse)({
-        status: common_1.HttpStatus.OK,
-        description: 'Profile retrieved successfully',
-        schema: {
-            type: 'object',
-            properties: {
-                success: { type: 'boolean', example: true },
-                data: {
-                    type: 'object',
-                    properties: {
-                        id: { type: 'string' },
-                        email: { type: 'string' },
-                        role: { type: 'string' },
-                        walletAddress: { type: 'string' },
-                        verificationStatus: { type: 'string' },
-                        verificationLevel: { type: 'string' },
-                        isActive: { type: 'boolean' },
-                        companyName: { type: 'string' },
-                        contactPerson: { type: 'string' },
-                        phoneNumber: { type: 'string' },
-                        address: { type: 'string' },
-                        country: { type: 'string' },
-                        website: { type: 'string' },
-                        description: { type: 'string' },
-                        certifications: { type: 'array', items: { type: 'string' } },
-                        specializations: { type: 'array', items: { type: 'string' } },
-                        auditExperience: { type: 'number' },
-                        projectsCompleted: { type: 'number' },
-                        creditsRetired: { type: 'number' },
-                        createdAt: { type: 'string', format: 'date-time' },
-                        updatedAt: { type: 'string', format: 'date-time' },
-                    },
-                },
-            },
-        },
-    }),
-    __param(0, (0, common_1.Request)()),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
-    __metadata("design:returntype", Promise)
-], UsersController.prototype, "getProfile", null);
 __decorate([
     (0, common_1.Put)('profile'),
     (0, swagger_1.ApiOperation)({

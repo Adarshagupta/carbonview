@@ -39,6 +39,10 @@ export declare class UsersController {
             recentRegistrations: number;
         };
     }>;
+    getProfile(req: any): Promise<{
+        success: boolean;
+        data: any;
+    }>;
     findOne(id: string): Promise<{
         success: boolean;
         data: any;
@@ -82,10 +86,6 @@ export declare class UsersController {
             isActive: boolean;
             updatedAt: Date;
         };
-    }>;
-    getProfile(req: any): Promise<{
-        success: boolean;
-        data: any;
     }>;
     updateProfile(req: any, updateData: any): Promise<{
         success: boolean;

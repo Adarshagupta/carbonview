@@ -222,6 +222,69 @@ export class UsersController {
     };
   }
 
+  @Get('profile')
+  @ApiOperation({
+    summary: 'Get current user profile',
+    description: 'Get the profile information of the currently authenticated user',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Profile retrieved successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        data: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            email: { type: 'string' },
+            role: { type: 'string' },
+            walletAddress: { type: 'string' },
+            verificationStatus: { type: 'string' },
+            verificationLevel: { type: 'string' },
+            isActive: { type: 'boolean' },
+            companyName: { type: 'string' },
+            contactPerson: { type: 'string' },
+            phoneNumber: { type: 'string' },
+            address: { type: 'string' },
+            country: { type: 'string' },
+            website: { type: 'string' },
+            description: { type: 'string' },
+            certifications: { type: 'array', items: { type: 'string' } },
+            specializations: { type: 'array', items: { type: 'string' } },
+            auditExperience: { type: 'number' },
+            projectsCompleted: { type: 'number' },
+            creditsRetired: { type: 'number' },
+            createdAt: { type: 'string', format: 'date-time' },
+            updatedAt: { type: 'string', format: 'date-time' },
+          },
+        },
+      },
+    },
+  })
+  async getProfile(@Request() req) {
+    try {
+      const user = await this.usersService.findById(req.user.id);
+      return {
+        success: true,
+        data: user,
+      };
+    } catch (error) {
+      // Fallback: if not found by ID, try by email from JWT payload
+      if (error instanceof NotFoundException && req.user?.email) {
+        const byEmail = await this.usersService.findByEmail(req.user.email);
+        if (byEmail) {
+          return {
+            success: true,
+            data: byEmail,
+          };
+        }
+      }
+      throw error;
+    }
+  }
+
   @Get(':id')
   // @UseGuards(RolesGuard)
   // @Roles(...)
@@ -412,69 +475,6 @@ export class UsersController {
       message: 'User activated successfully',
       data: user,
     };
-  }
-
-  @Get('profile')
-  @ApiOperation({
-    summary: 'Get current user profile',
-    description: 'Get the profile information of the currently authenticated user',
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Profile retrieved successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', example: true },
-        data: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-            email: { type: 'string' },
-            role: { type: 'string' },
-            walletAddress: { type: 'string' },
-            verificationStatus: { type: 'string' },
-            verificationLevel: { type: 'string' },
-            isActive: { type: 'boolean' },
-            companyName: { type: 'string' },
-            contactPerson: { type: 'string' },
-            phoneNumber: { type: 'string' },
-            address: { type: 'string' },
-            country: { type: 'string' },
-            website: { type: 'string' },
-            description: { type: 'string' },
-            certifications: { type: 'array', items: { type: 'string' } },
-            specializations: { type: 'array', items: { type: 'string' } },
-            auditExperience: { type: 'number' },
-            projectsCompleted: { type: 'number' },
-            creditsRetired: { type: 'number' },
-            createdAt: { type: 'string', format: 'date-time' },
-            updatedAt: { type: 'string', format: 'date-time' },
-          },
-        },
-      },
-    },
-  })
-  async getProfile(@Request() req) {
-    try {
-      const user = await this.usersService.findById(req.user.id);
-      return {
-        success: true,
-        data: user,
-      };
-    } catch (error) {
-      // Fallback: if not found by ID, try by email from JWT payload
-      if (error instanceof NotFoundException && req.user?.email) {
-        const byEmail = await this.usersService.findByEmail(req.user.email);
-        if (byEmail) {
-          return {
-            success: true,
-            data: byEmail,
-          };
-        }
-      }
-      throw error;
-    }
   }
 
   @Put('profile')

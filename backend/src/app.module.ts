@@ -19,6 +19,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 
 // Controllers
 import { HealthController } from './health/health.controller';
+import { UsersController } from './users/users.controller';
 import { RegistryController } from './registry/registry.controller';
 import { MarketplaceController } from './marketplace/marketplace.controller';
 import { VerificationController } from './verification/verification.controller';
@@ -70,6 +71,7 @@ import configuration from './config/configuration';
   ],
   controllers: [
     HealthController,
+    UsersController,
     RegistryController,
     MarketplaceController,
     VerificationController,

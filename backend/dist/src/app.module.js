@@ -24,6 +24,7 @@ const blockchain_module_1 = require("./blockchain/blockchain.module");
 const storage_module_1 = require("./storage/storage.module");
 const notifications_module_1 = require("./notifications/notifications.module");
 const health_controller_1 = require("./health/health.controller");
+const users_controller_1 = require("./users/users.controller");
 const registry_controller_1 = require("./registry/registry.controller");
 const marketplace_controller_1 = require("./marketplace/marketplace.controller");
 const verification_controller_1 = require("./verification/verification.controller");
@@ -74,6 +75,7 @@ exports.AppModule = AppModule = __decorate([
         ],
         controllers: [
             health_controller_1.HealthController,
+            users_controller_1.UsersController,
             registry_controller_1.RegistryController,
             marketplace_controller_1.MarketplaceController,
             verification_controller_1.VerificationController,
