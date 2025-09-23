@@ -57,7 +57,7 @@ export function Navigation() {
       case 'PROJECT_DEVELOPER':
         return [
           { name: 'Dashboard', href: '/', icon: BarChart3 },
-          { name: 'My Projects', href: '/developer', icon: FileText },
+          { name: 'My Projects', href: '/registry/my-projects', icon: FileText },
           { name: 'Registry', href: '/registry', icon: FileText },
           { name: 'Tokenization', href: '/tokenization', icon: Coins },
           { name: 'Blockchain', href: '/blockchain', icon: Leaf },
